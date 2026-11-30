@@ -1,0 +1,286 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0B1020;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#EAF0FF;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;background:radial-gradient(circle at 50% 20%,#24305a,#0a0f1e 80%)}
+#pal{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:7px 8px;background:rgba(14,20,36,.9);z-index:3;border-bottom:1px solid #2A3A62}
+#pal button{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #2A3A62;background:#1E2B4D;color:#EAF0FF;border-radius:12px;padding:7px 10px;font-size:12px;font-weight:700}
+#pal button.on{border-color:#35D6C4;background:#0F4B45}
+#pal i{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid #fff4}
+#info{position:fixed;top:52px;left:8px;right:8px;z-index:2;font-size:12.5px;line-height:1.35;text-shadow:0 1px 3px #000;pointer-events:none}
+#info b{color:#35D6C4}#info em{color:#FFC247;font-style:normal}
+#tools{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:rgba(14,20,36,.92);z-index:3;border-top:1px solid #2A3A62}
+#tools button{flex:1 1 22%;border:1.5px solid #2A3A62;background:#16203A;color:#EAF0FF;border-radius:12px;padding:8px 2px;font-size:11.5px;font-weight:700}
+#tools button.on{border-color:#FF8A5C;background:#4B2A1A}
+#exp{position:fixed;inset:0;background:rgba(8,12,24,.96);z-index:9;overflow-y:auto;padding:14px;display:none}
+#exp h2{margin:4px 0 12px;font-size:18px}#exp .x{position:fixed;right:14px;top:12px;border:0;background:#1E2B4D;color:#fff;border-radius:99px;padding:8px 14px;font-weight:700}
+.card{border:1.5px solid #2A3A62;background:#16203A;border-radius:14px;padding:11px;margin-bottom:9px}.card b{color:#35D6C4}.card div{font-size:12.5px;color:#9AA8C7;margin-top:3px}
+#toast{position:fixed;left:12px;right:12px;bottom:142px;background:#0F6F66;color:#fff;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:13px;opacity:0;transition:opacity .25s;z-index:4;pointer-events:none}
+/*COMMONCSS*/</style></head><body>
+<canvas id="cv"></canvas>
+<div id="exp"></div><div id="pal"></div><div id="info"></div><div id="toast"></div>
+<div id="tools">
+ <button id="aB">＋ Beaker</button><button id="aT">＋ Test tube</button><button id="aF">＋ Flask</button><button id="bDose">Dose: 10</button>
+ <button id="bHeat">🔥 Heat</button><button id="bStir">🌀 Stir</button><button id="bPour">↪ Pour into</button><button id="bEmpty">🗑 Empty</button>
+ <button id="bElec">⚡ Electrolyse</button><button id="bWait">⏩ +1 min</button><button id="bDay">⏭ +1 day</button><button id="bSpin">🔄 Spin</button>
+ <button id="bDel">✖ Remove</button><button id="bDemo">⚗ Demo</button><button id="bClear">Clear all</button>
+</div>
+<script>
+/*CHEMCORE*/
+/*ENGINE*/
+const $ = (id) => document.getElementById(id);
+const LABELS = { water: 'Water', hcl: 'HCl', vinegar: 'Vinegar', naoh: 'NaOH', ammonia: 'Ammonia', limewater: 'Lime water', cuso4: 'CuSO₄', kmno4: 'KMnO₄', h2o2: 'H₂O₂', iodine: 'Iodine', starch: 'Starch', litmus: 'Litmus', phenol: 'Phenolphthalein', uind: 'Univ. indicator', turmeric: 'Turmeric', cabbage: 'Red cabbage', ethanol: 'Ethanol', soda: 'Baking soda', chalk: 'Chalk', zinc: 'Zinc', mg: 'Magnesium', iron: 'Iron nail', yeast: 'Yeast', salt: 'Salt', sugar: 'Sugar', h2so4: 'H₂SO₄', brine: 'Salt solution', agno3: 'AgNO₃', bacl2: 'BaCl₂', pbno3: 'Pb(NO₃)₂', ki: 'KI', fecl3: 'FeCl₃', kscn: 'KSCN', na2co3: 'Na₂CO₃', cacl2: 'CaCl₂', na2s2o3: 'Hypo (thiosulphate)', benedict: 'Benedict', biuret: 'Biuret', eggwhite: 'Egg white', glucose: 'Glucose', honey: 'Honey', oil: 'Oil', alum: 'Alum', kmno4c: 'KMnO₄ crystal', egg: 'Egg' };
+let task = null, cons = [], sel = null, chem = null, nid = 1, time = 0, pours = [], di = 1, srcId = null, lastObs = '';
+const DOSES = [5, 10, 25];
+const rgbs = (c) => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
+$('pal').innerHTML = Object.keys(LABELS).map((k) => '<button data-k="' + k + '"><i style="background:' + rgbs(SPECIES[k].col) + '"></i>' + LABELS[k] + '</button>').join('');
+$('pal').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
+  chem = chem === k ? null : k;
+  document.querySelectorAll('#pal button').forEach((x) => x.classList.toggle('on', x.dataset.k === chem));
+  if (chem) say('Selected ' + SPECIES[chem].name + '. Tap a container to add ' + dose(chem)); info();
+});
+const dose = (k) => SPECIES[k].kind === 'liq' ? DOSES[di] + ' mL' : (DOSES[di] / 5) + ' g';
+const SLOTS = []; [-3.5, 0, 3.5].forEach((z) => [-3.6, 0, 3.6].forEach((x) => SLOTS.push([x, z])));
+const DIM = { beaker: { rb: 1.25, rt: 1.25, h: 3.2 }, tube: { rb: 0.45, rt: 0.45, h: 3.8 }, flask: { rb: 1.45, rt: 0.5, h: 3.4 } };
+const cname = (c) => c.name;
+const byId = (id) => cons.find((c) => c.id === id);
+const LAY = { 1: [[0, 0]], 2: [[-2.3, 0], [2.3, 0]], 3: [[-3.6, 0], [0, 0], [3.6, 0]], 4: [[-2.4, -2.2], [2.4, -2.2], [-2.4, 2.2], [2.4, 2.2]] };
+let zoomGoal = 30, zoomT = 0;
+function arrange() { // centre few containers and zoom the camera to fit them
+  const L = LAY[cons.length]; if (L) cons.forEach((c, i) => { c.x = L[i][0]; c.z = L[i][1]; });
+  zoomGoal = cons.length <= 1 ? 19 : cons.length === 2 ? 21 : cons.length === 3 ? 24 : cons.length === 4 ? 25 : 30; zoomT = 1.5;
+}
+function addCon(type, silent) {
+  const slot = SLOTS.find((s) => !cons.some((c) => Math.hypot(c.x - s[0], c.z - s[1]) < 2.4));
+  if (!slot) { say('The table is full. Press Clear all.'); return null; }
+  const c = makeContainer(nid++, type, slot[0], slot[1]);
+  c.name = NAMES[type] + ' ' + (cons.filter((q) => q.type === type).length + 1);
+  cons.push(c); sel = c.id; if (!silent) say('Added ' + c.name, true); return c;
+}
+$('aB').onclick = () => addCon('beaker'); $('aT').onclick = () => addCon('tube'); $('aF').onclick = () => addCon('flask');
+$('bDose').onclick = () => { di = (di + 1) % 3; $('bDose').textContent = 'Dose: ' + DOSES[di]; info(); };
+function hit(x, y) {
+  let best = null, bd = 1e9;
+  cons.forEach((c) => { const d = DIM[c.type], q = P(c.x, c.lift + d.h * 0.5, c.z), dd = Math.hypot(q.x - x, q.y - y); if (dd < Math.max(26, 1.7 * q.k) && dd < bd) { bd = dd; best = c; } });
+  return best;
+}
+function levelY(c) { const d = DIM[c.type], f = Math.sqrt(Math.min(1, c.vs / c.cap)); return d.h * 0.9 * f; }
+function addChem(c, k) {
+  const sp = SPECIES[k], amount = sp.kind === 'liq' ? DOSES[di] : DOSES[di] / 5, used = add(c, k, amount);
+  if (!used) { say(c.name + ' is full!'); return; }
+  const d = DIM[c.type];
+  pours.push({ x0: c.x + 1.6, y0: c.lift + d.h + 2.6, z0: c.z, x1: c.x, y1: c.lift + 0.2 + levelY(c), z1: c.z, col: sp.col, t: 0, bottle: true });
+  say('Added ' + used.toFixed(used < 10 ? 1 : 0) + (sp.kind === 'liq' ? ' mL ' : ' g ') + sp.name + ' to ' + c.name, true); info();
+}
+App.tap = (x, y) => {
+  const c = hit(x, y);
+  if (srcId && c) {
+    const s = byId(srcId);
+    if (s && s !== c) { transfer(s, c); srcId = null; $('bPour').classList.remove('on'); sel = c.id; return; }
+    if (s === c) { srcId = null; $('bPour').classList.remove('on'); say('Pour cancelled'); info(); return; }
+  }
+  if (c) { sel = c.id; if (chem) addChem(c, chem); info(); }
+};
+function transfer(s, t) {
+  const ds = DIM[s.type];
+  for (const k of Object.keys(s.c)) { const m = add(t, k, s.c[k]); s.c[k] -= m; if (s.c[k] < 0.001) delete s.c[k]; }
+  pours.push({ x0: s.x, y0: s.lift + ds.h + 0.4, z0: s.z, x1: t.x, y1: t.lift + 0.3 + levelY(t), z1: t.z, col: view(t).col, t: 0 });
+  say('Poured ' + s.name + ' into ' + t.name, true);
+  if (!Object.keys(s.c).length) resetCon(s);
+}
+function resetCon(c) {
+  const f = makeContainer(c.id, c.type, c.x, c.z); // fresh state, keep id/position/name
+  ['c', 'rx', 'rx2', 'seen', 'temp', 'heating', 'foam', 'bubbles', 'diff', 'cryst', 'shell', 'rust', 'hot', 'elec', 'gas', 'eggY', 'stirT', 'fx'].forEach((k) => { c[k] = f[k]; });
+  c.days = 0;
+}
+$('bHeat').onclick = () => { const c = byId(sel); if (!c) return say('Tap a container first'); if (!c.heating && volume(c) < 0.5) return say('Add something to heat first'); c.heating = !c.heating; say(c.name + (c.heating ? ' is on the burner 🔥' : ' removed from the burner'), true); };
+$('bStir').onclick = () => { const c = byId(sel); if (!c) return say('Tap a container first'); c.stirT = 3; say('Stirring ' + c.name + ' with a glass rod (reactions go faster)', true); };
+$('bEmpty').onclick = () => { const c = byId(sel); if (!c) return say('Tap a container first'); resetCon(c); say('Emptied ' + c.name, true); info(); };
+$('bPour').onclick = () => { const c = byId(sel); if (!c) return say('Tap the source container first'); if (!srcId && volume(c) < 0.5) return say('Nothing to pour: this container is empty'); if (srcId) { srcId = null; $('bPour').classList.remove('on'); return; } srcId = c.id; $('bPour').classList.add('on'); say('Now tap the container you want to pour ' + c.name + ' into'); };
+$('bWait').onclick = () => {
+  if (!cons.length) return say('Add a container first');
+  cons.forEach((c) => { for (let i = 0; i < 120; i++) step(c, 0.5).forEach((m) => { lastObs = c.name + ': ' + m; post({ type: 'log', text: 'Observation (' + c.name + '): ' + m }); }); c.bubbles = []; });
+  say('Waited 1 minute ⏩', true); info();
+};
+$('bDel').onclick = () => {
+  const c = byId(sel); if (!c) return say('Tap a container first');
+  cons = cons.filter((q) => q !== c); if (srcId === c.id) { srcId = null; $('bPour').classList.remove('on'); }
+  sel = cons.length ? cons[cons.length - 1].id : null; say('Removed ' + c.name, true); info();
+};
+$('bClear').onclick = () => { post({ type: 'exp', lab: 'chem', index: -1 }); task = null; cons = []; sel = null; pours = []; srcId = null; lastObs = ''; $('bPour').classList.remove('on'); say('Table cleared', true); info(); };
+$('bDemo').onclick = () => {
+  post({ type: 'exp', lab: 'chem', index: -1 });
+  task = null; cons = []; nid = 1; pours = []; srcId = null; di = 1; $('bDose').textContent = 'Dose: 10';
+  const a = addCon('beaker', true), b = addCon('beaker', true), t = addCon('tube', true), f = addCon('flask', true);
+  add(a, 'hcl', 25); add(a, 'uind', 5); add(b, 'naoh', 25); add(t, 'cuso4', 12); add(f, 'water', 40); add(f, 'phenol', 2);
+  a.vs = 30; b.vs = 25; t.vs = 12; f.vs = 42; arrange(); sel = a.id; chem = null; document.querySelectorAll('#pal button').forEach((x) => x.classList.remove('on'));
+  say('Demo ready: pick Chalk, then tap the red beaker!', true); info();
+};
+
+function info() {
+  const c = byId(sel), el = $('info'); let s = '';
+  if (srcId) s += '<em>Pour mode: tap the target container</em><br>';
+  else if (chem) s += 'Selected: <b>' + SPECIES[chem].name + '</b> → tap a container (' + dose(chem) + ')<br>';
+  if (c) { const v = view(c); s += '<b>' + c.name + '</b> · ' + describe(c) + ' · ' + Math.round(c.temp) + ' °C' + (v.showPH ? ' · pH ' + v.pH.toFixed(1) : '') + '<br>'; }
+  else if (!chem && !cons.length) s += 'Press <b>⚗ Demo</b> or add a container, then pick a chemical on top.';
+  if (lastObs) s += '<em>' + lastObs + '</em>';
+  el.innerHTML = (task ? '📚 <b>' + task.t + '</b> — ' + task.d + '<br>' : '') + s;
+}
+
+/* ----- drawing ----- */
+const rAt = (c, y) => { const d = DIM[c.type]; return d.rb + (d.rt - d.rb) * Math.min(1, y / d.h); };
+function ring(cx, cy, cz, r, n) { const p = []; for (let i = 0; i <= n; i++) { const t = i / n * 6.2832; p.push([cx + r * Math.cos(t), cy, cz + r * Math.sin(t)]); } return p; }
+function bottle(x, y, z, col) { DB = 800; cylY(x, y, z, 0.9, 0.34, col, 10); cylY(x, y + 0.9, z, 0.35, 0.14, col, 8); cylY(x, y + 1.25, z, 0.1, 0.17, [60, 60, 70], 8); DB = 0; }
+function drawRoom() {
+  DB = 1000; box(0, -0.35, 0, 15, 0.7, 13.4, [128, 88, 54]); box(0, 3.2, 6.9, 16, 7, 0.4, [42, 54, 90]); box(0, 2.2, 6.4, 14, 0.18, 1.0, [92, 66, 42]);
+  DB = 999; // wood grain on the table and tiles on the wall
+  for (let i = 0; i < 9; i++) line3([[-7.2, 0.02, -6 + i * 1.5], [7.2, 0.02, -5.7 + i * 1.5]], 0.05, [100, 66, 38], 0.45);
+  for (let x = -7; x <= 7; x += 2) line3([[x, 0.1, 6.66], [x, 6.6, 6.66]], 0.035, [78, 94, 140], 0.5);
+  [1.5, 3.2, 4.9].forEach((y) => line3([[-7.8, y, 6.66], [7.8, y, 6.66]], 0.035, [78, 94, 140], 0.5));
+  DB = 0;
+  [[-5.4, [220, 60, 70]], [-3.9, [70, 150, 235]], [-2.4, [250, 200, 60]], [-0.9, [90, 200, 120]], [0.6, [170, 90, 220]], [2.1, [235, 140, 60]], [3.6, [90, 210, 220]], [5.1, [240, 240, 245]]].forEach((b) => bottle(b[0], 2.3, 6.4, b[1]));
+}
+function drawCon(c, dt) {
+  const d = DIM[c.type], v = view(c), y0 = c.lift;
+  c.vs += (v.vol - c.vs) * Math.min(1, dt * 6);
+  shadow(c.x, c.z, d.rb * 1.1, 0.2);
+  const hl = levelY(c), col = v.col;
+  if (c.lift > 0.05) { // tripod + burner + flame
+    DB = 0.7;
+    [0, 2.094, 4.188].forEach((a) => line3([[c.x + 1.15 * Math.cos(a), 0, c.z + 1.15 * Math.sin(a)], [c.x + 0.85 * Math.cos(a), c.lift - 0.05, c.z + 0.85 * Math.sin(a)]], 0.1, [60, 60, 70]));
+    line3(ring(c.x, c.lift - 0.05, c.z, 0.9, 16), 0.1, [70, 70, 80]);
+    cylY(c.x, 0, c.z, 0.7, 0.26, [90, 90, 105], 10);
+    DB = 0;
+    if (c.heating) {
+      glow(c.x, 1.0, c.z, 1.5, [255, 150, 50], 0.6);
+      for (let k = 0; k < 3; k++) { const o = (k - 1) * 0.14, f = Math.sin(time * 11 + k * 2) * 0.1; line3([[c.x + o, 0.7, c.z], [c.x + o * 0.4 + f, 1.1 + 0.25 * Math.sin(time * 14 + k), c.z]], 0.13, k === 1 ? [255, 210, 80] : [80, 140, 255]); }
+    }
+  }
+  // solids on the bottom
+  DB = 0.6;
+  for (const k in c.c) {
+    const sp = SPECIES[k]; if (sp.kind !== 'sol' || k === 'egg') continue;
+    if (sp.metal) {
+      const cu = k === 'iron' || k === 'zinc' ? c.rx.disp : 0, mc = [sp.col[0] + (190 - sp.col[0]) * cu, sp.col[1] + (95 - sp.col[1]) * cu, sp.col[2] + (55 - sp.col[2]) * cu];
+      line3([[c.x - 0.45, y0 + 0.15, c.z + 0.05], [c.x + 0.4, y0 + (c.type === 'tube' ? 1.6 : 0.8), c.z - 0.05]], 0.12, k === 'iron' && c.rust > 0 ? [mc[0] + (150 - mc[0]) * c.rust, mc[1] + (70 - mc[1]) * c.rust, mc[2] + (30 - mc[2]) * c.rust] : mc);
+    } else { const n = Math.min(10, Math.ceil(c.c[k] * 2)); for (let i = 0; i < n; i++) { const a = i * 2.4, r = Math.min(rAt(c, 0) * 0.7, 0.2 + i * 0.07); dot(c.x + r * Math.cos(a), y0 + 0.08, c.z + r * Math.sin(a), 0.1, sp.col); } }
+  }
+  if (v.precip) { DB = 0.5; let py = 0; v.precip.forEach((p) => { const h = 0.1 + 0.3 * p.h; cylY(c.x, y0 + 0.04 + py, c.z, h, rAt(c, 0) * 0.92, p.col, 18, 0.92); py += h * 0.5; }); }
+  if (hl > 0.02) { // liquids stack in layers (honey sinks, oil floats)
+    DB = 0.3; const tot = v.layers.reduce((s, l) => s + l.v, 0) || 1; let yy = 0;
+    v.layers.forEach((l) => { const h = hl * l.v / tot; if (h < 0.01) return; cylY(c.x, y0 + 0.04 + yy, c.z, h, rAt(c, yy) * 0.93, l.col, 20, l.a, rAt(c, yy + h) * 0.93); yy += h; });
+  }
+  if (amt(c, 'egg') > 0) { DB = 0.22; const tgt = v.eggFloat ? Math.max(0.6, hl * 0.62) : 0.6; c.eggY += (tgt - c.eggY) * Math.min(1, dt * 2); sphere(c.x, y0 + c.eggY, c.z, 0.55, lerpC([245, 240, 225], [235, 225, 150], c.shell), 1 - 0.3 * c.shell); }
+  if (c.cryst > 0.02) { DB = 0.55; const n = Math.floor(c.cryst * 16) + 1; for (let i = 0; i < n; i++) { const a = i * 2.4, r = 0.2 + (i % 5) * 0.16, s = 0.12 + 0.05 * (i % 3); box(c.x + r * Math.cos(a), y0 + 0.1 + s / 2, c.z + r * Math.sin(a), s, s, s, [225, 240, 255], 0.92); } }
+  if (c.elec) { // electrodes + inverted gas-collecting tubes
+    DB = 0.25;
+    [-1, 1].forEach((sg) => {
+      const ex = c.x + sg * 0.55, gas = sg < 0 ? c.gas.h2 : c.gas.o2, gh = Math.min(1, gas / (sg < 0 ? 6 : 3)) * 1.9;
+      cylY(ex, y0 + 0.8, c.z, 1.9, 0.27, [200, 230, 255], 14, 0.14);
+      if (gh > 0.02) cylY(ex, y0 + 0.8 + 1.9 - gh, c.z, gh, 0.25, [235, 245, 255], 12, 0.45);
+      line3([[ex, y0 + d.h + 0.9, c.z], [ex, y0 + 0.55, c.z]], 0.09, [40, 40, 50]);
+      text3(ex, y0 + d.h + 1.2, c.z, sg < 0 ? '− H₂' : '+ O₂', 0.3, sg < 0 ? [150, 190, 255] : [255, 130, 130]);
+    });
+    DB = 0;
+  }
+  // bubbles
+  if (c.fx.bub > 0 && hl > 0.1 && Math.random() < c.fx.bub * 16 * dt) { const a = Math.random() * 6.28, rr = Math.random() * rAt(c, 0) * 0.75; c.bubbles.push({ x: Math.cos(a) * rr, z: Math.sin(a) * rr, y: 0.1, v: 1.2 + Math.random() * 1.2, s: 0.06 + Math.random() * 0.07 }); }
+  if (c.elec && c.fx.bub > 0 && hl > 0.5 && Math.random() < dt * 22) { const sg = Math.random() < 0.67 ? -1 : 1; c.bubbles.push({ x: sg * 0.55, z: 0, y: 0.6, v: 1.6, s: 0.06 }); }
+  DB = 0.15;
+  c.bubbles = c.bubbles.filter((b) => { b.y += b.v * dt * (c.stirT > 0 ? 1.8 : 1); return b.y < hl; });
+  c.bubbles.forEach((b) => sphere(c.x + b.x, y0 + b.y, c.z + b.z, b.s, [235, 245, 255], 0.75));
+  if (c.foam > 0.02) { DB = 0.2; const n = Math.ceil(c.foam * 18); for (let i = 0; i < n; i++) { const a = i * 2.4 + 1, rr = (0.2 + (i % 5) * 0.14) * rAt(c, hl); sphere(c.x + rr * Math.cos(a), y0 + hl + 0.1 + c.foam * 1.3 * ((i % 4) / 4 + 0.15), c.z + rr * Math.sin(a), 0.3 + 0.12 * (i % 3), [245, 245, 250], 0.92); } }
+  if (c.fx.steam) { DB = 0.1; for (let k = 0; k < 4; k++) { const ph = (time * 0.5 + k / 4) % 1; sphere(c.x + Math.sin(k * 2 + time) * 0.3, y0 + d.h + ph * 1.8, c.z, 0.25 + ph * 0.4, [235, 240, 250], (1 - ph) * 0.3); } }
+  DB = 0;
+  // glass
+  cylY(c.x, y0, c.z, d.h, d.rb, [190, 225, 255], 20, 0.1, d.rt);
+  line3(ring(c.x, y0 + 0.02, c.z, d.rb, 22), 0.05, [220, 240, 255], 0.55); line3(ring(c.x, y0 + d.h, c.z, d.rt, 22), 0.07, [235, 248, 255], 0.8);
+  [0.6, 2.2, 3.8, 5.4].forEach((a) => line3([[c.x + d.rb * Math.cos(a), y0, c.z + d.rb * Math.sin(a)], [c.x + d.rt * Math.cos(a), y0 + d.h, c.z + d.rt * Math.sin(a)]], 0.04, [225, 242, 255], 0.5));
+  line3([[c.x - d.rb * 0.7, y0 + 0.25, c.z - d.rb * 0.7], [c.x - d.rt * 0.7, y0 + d.h - 0.25, c.z - d.rt * 0.7]], 0.07, [255, 255, 255], 0.3); // glass reflection
+  if (c.stirT > 0) { const a = time * 6; line3([[c.x + 0.7 * Math.cos(a), y0 + d.h + 0.9, c.z + 0.7 * Math.sin(a)], [c.x + 0.25 * Math.cos(a), y0 + 0.3, c.z + 0.25 * Math.sin(a)]], 0.1, [225, 235, 245]); }
+  if (c.id === sel) line3(ring(c.x, 0.04, c.z, d.rb + 0.4, 28), 0.07, srcId === c.id ? [255, 138, 92] : [60, 220, 255]);
+  text3(c.x, y0 + d.h + 0.75, c.z, c.name + ' · ' + Math.round(c.temp) + '°C' + (v.showPH ? ' · pH ' + v.pH.toFixed(1) : '') + (c.days ? ' · day ' + c.days : ''), 0.27);
+}
+function drawPours(dt) {
+  pours = pours.filter((p) => (p.t += dt) < 0.85);
+  pours.forEach((p) => {
+    const f = Math.min(1, p.t / 0.25), al = p.t > 0.6 ? 1 - (p.t - 0.6) / 0.25 : 1, pts = [];
+    for (let i = 0; i <= 8; i++) { const u = i / 8 * f; pts.push([p.x0 + (p.x1 - p.x0) * u * 0.7, p.y0 + (p.y1 - p.y0) * u * u, p.z0 + (p.z1 - p.z0) * u]); }
+    line3(pts, 0.15, p.col, 0.9 * al);
+    if (p.bottle) { const tilt = [p.x0 + 0.5, p.y0 + 0.6, p.z0]; line3([tilt, [p.x0, p.y0, p.z0]], 0.55, p.col, 0.9 * al); }
+  });
+}
+let last = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; time += dt;
+  if (Spin.on && !ptrs.size) Cam.yaw += dt * 0.35;
+  if (zoomT > 0) { zoomT -= dt; Cam.dist += (zoomGoal - Cam.dist) * Math.min(1, dt * 4); }
+  drawRoom();
+  cons.forEach((c) => {
+    c.lift += ((c.heating ? 1.8 : 0) - c.lift) * Math.min(1, dt * 5);
+    step(c, dt * (c.stirT > 0 ? 2 : 1)).forEach((m) => { lastObs = c.name + ': ' + m; say('🔬 ' + m); post({ type: 'log', text: 'Observation (' + c.name + '): ' + m }); });
+  });
+  const order = cons.slice().sort((a, b) => b.z - a.z);
+  order.forEach((c) => drawCon(c, dt));
+  withMirror(() => order.forEach((c) => drawCon(c, 0)), 0.12); // glossy table reflections (dt=0: no state changes)
+  drawPours(dt); render();
+  if (Math.floor(time * 4) !== Math.floor((time - dt) * 4)) info();
+  requestAnimationFrame(frame);
+}
+/* ----- tools added for the experiment library ----- */
+$('bElec').onclick = () => { const c = byId(sel); if (!c) return say('Tap a container first'); if (c.type === 'tube') return say('Use a beaker or flask for electrolysis'); c.elec = !c.elec; say(c.name + (c.elec ? ': battery connected ⚡' : ': battery disconnected'), true); };
+$('bDay').onclick = () => { cons.forEach((c) => dayStep(c).forEach((m) => { lastObs = c.name + ': ' + m; post({ type: 'log', text: 'Observation (' + c.name + ', day ' + c.days + '): ' + m }); })); say('+1 day ⏭', true); info(); };
+$('bSpin').onclick = () => { Spin.on = !Spin.on; $('bSpin').className = Spin.on ? 'on' : ''; };
+/* ----- experiment library (each one builds its own apparatus) ----- */
+const B = (c, o) => Object.assign({ t: 'beaker', c }, o || {}), Tb = (c) => ({ t: 'tube', c });
+const EXPS = [
+  { t: 'Acid, water & base with indicator', d: 'Three beakers with universal indicator. Select the NaOH beaker, press ↪ Pour into, tap the acid beaker: it turns green.', s: [B({ hcl: 20, uind: 3 }), B({ water: 20, uind: 3 }), B({ naoh: 20, uind: 3 })] },
+  { t: 'Litmus test', d: 'Acids turn litmus red, bases turn it blue.', s: [B({ vinegar: 15, litmus: 3 }), B({ water: 15, litmus: 3 }), B({ ammonia: 15, litmus: 3 })] },
+  { t: 'Baking-soda volcano', d: 'Pick Baking soda and tap the beaker 2–3 times: CO₂ fizz.', s: [B({ vinegar: 60 })] },
+  { t: 'Test for CO₂ with lime water', d: 'Add Baking soda: the CO₂ turns lime water milky.', s: [B({ limewater: 30, vinegar: 30 })] },
+  { t: 'Magnesium + acid', d: 'Add Magnesium ribbon: fast hydrogen bubbles and the beaker warms up.', s: [B({ hcl: 40 })] },
+  { t: 'Zinc + acid (hydrogen)', d: 'Add Zinc granules: steady hydrogen bubbles.', s: [B({ hcl: 40 })] },
+  { t: 'Starch test with iodine', d: 'Add Iodine to both tubes: only the starch tube turns blue-black.', s: [Tb({ starch: 10 }), Tb({ water: 10 })] },
+  { t: 'Metal displacement', d: 'Add an Iron nail to the first tube and Zinc to the second, then press ⏩ +1 min.', s: [Tb({ cuso4: 12 }), Tb({ cuso4: 12 })] },
+  { t: 'Elephant-toothpaste foam', d: 'Add Yeast: oxygen foam rises.', s: [B({ h2o2: 30 })] },
+  { t: 'Permanganate + peroxide', d: 'Add H₂O₂: the purple KMnO₄ fades while oxygen bubbles.', s: [B({ kmno4: 10 })] },
+  { t: 'Blue solid & deep-blue complex', d: 'Add NaOH to the first tube (pale-blue solid) and Ammonia to the second (deep blue).', s: [Tb({ cuso4: 10 }), Tb({ cuso4: 10 })] },
+  { t: 'Chloride test (AgCl)', d: 'Add Salt solution: white curdy precipitate.', s: [B({ agno3: 10 })] },
+  { t: 'Sulphate test (BaSO₄)', d: 'Add H₂SO₄: white precipitate.', s: [B({ bacl2: 10 })] },
+  { t: 'Golden rain', d: 'Add Potassium iodide: golden-yellow precipitate.', s: [B({ pbno3: 15 })] },
+  { t: 'Iron(III) tests', d: 'Add NaOH to the first tube (brown solid) and KSCN to the second (blood red).', s: [Tb({ fecl3: 8 }), Tb({ fecl3: 8 })] },
+  { t: 'Chalk from two solutions', d: 'Add Calcium chloride: white CaCO₃ forms.', s: [B({ na2co3: 15 })] },
+  { t: 'Hypo + acid (turns cloudy)', d: 'Add HCl, then press ⏩ +1 min: the clear liquid turns cloudy yellow.', s: [B({ na2s2o3: 30 })] },
+  { t: "Benedict's test for sugar", d: 'Select the first tube and press 🔥 Heat: brick-red. The second tube (no sugar) stays blue.', s: [Tb({ benedict: 8, glucose: 1 }), Tb({ benedict: 8, water: 2 })] },
+  { t: 'Biuret test for protein', d: 'Violet colour appears only where egg white (protein) is present.', s: [Tb({ biuret: 8, eggwhite: 3 }), Tb({ biuret: 8, water: 3 })] },
+  { t: 'Electrolysis of water', d: 'Watch the gas collect: hydrogen is double the oxygen. (Press ⚡ Electrolyse to switch off/on.)', s: [B({ water: 150, salt: 5 }, { elec: true })] },
+  { t: 'Boiling water', d: 'Select the beaker and press 🔥 Heat. At 100 °C it boils and the level drops.', s: [B({ water: 80 })] },
+  { t: 'Density tower', d: 'Honey, water and oil stay in separate layers because of different densities.', s: [B({ honey: 30, water: 40, oil: 40 })] },
+  { t: 'Egg: sink or float', d: 'Fresh water: the egg sinks. Very salty water: the egg floats.', s: [B({ water: 150, salt: 2, egg: 1 }), B({ water: 150, salt: 30, egg: 1 })] },
+  { t: 'Egg in vinegar', d: 'Press ⏩ +1 min a few times: bubbles cover the egg and the shell dissolves.', s: [B({ vinegar: 150, egg: 1 })] },
+  { t: 'Diffusion', d: 'The purple spreads slowly. Press 🌀 Stir or ⏩ +1 min to speed it up.', s: [B({ water: 100, kmno4c: 0.4 })] },
+  { t: 'Grow alum crystals', d: 'Press 🔥 Heat until it dissolves (70 °C+), press 🔥 again to stop, then ⏩ +1 min a few times.', s: [B({ water: 100, alum: 8 })] },
+  { t: 'Rusting of iron', d: 'Press ⏭ +1 day several times: salt water rusts fastest, oil prevents rust.', s: [B({ water: 100, iron: 1 }), B({ water: 100, salt: 3, iron: 1 }), B({ oil: 50, water: 50, iron: 1 })] },
+  { t: 'Phenolphthalein turns pink', d: 'Add NaOH: pink! Then add HCl until it turns colourless again.', s: [B({ water: 30, phenol: 2 })] },
+  { t: 'Red-cabbage pH rainbow', d: 'Red cabbage juice changes colour with pH: pink, purple, green, yellow.', s: [Tb({ vinegar: 10, cabbage: 3 }), Tb({ water: 10, cabbage: 3 }), Tb({ ammonia: 10, cabbage: 3 }), Tb({ naoh: 10, cabbage: 3 })] },
+  { t: 'Turmeric and a base', d: 'Add NaOH: yellow turmeric turns red-brown.', s: [B({ water: 20, turmeric: 3 })] },
+  { t: 'Dissolving', d: 'Add Salt to one beaker and Sugar to the other. Both dissolve.', s: [B({ water: 50 }), B({ water: 50 })] },
+  { t: 'Neutralisation gives heat', d: 'Select the NaOH beaker, press ↪ Pour into, tap the HCl beaker: the temperature rises.', s: [B({ hcl: 20 }), B({ naoh: 20 })] },
+];
+function loadExp(e) {
+  cons = []; nid = 1; pours = []; srcId = null; chem = null; task = e; lastObs = '';
+  document.querySelectorAll('#pal button').forEach((x) => x.classList.remove('on')); $('bPour').classList.remove('on');
+  e.s.forEach((q) => { const c = addCon(q.t, true); for (const k in q.c) add(c, k, q.c[k]); c.vs = volume(c); if (q.elec) c.elec = true; });
+  arrange(); sel = cons[0].id; post({ type: 'exp', lab: 'chem', index: EXPS.indexOf(e), name: e.t }); say('Experiment: ' + e.t, true); post({ type: 'log', text: 'Goal: ' + e.d }); info();
+}
+$('pal').insertAdjacentHTML('afterbegin', '<button id="bExp" style="border-color:#FFC247;color:#FFC247">📚 Experiments</button>');
+$('bExp').onclick = () => {
+  $('exp').innerHTML = '<button class="x" id="xExp">Close ✕</button><h2>📚 ' + EXPS.length + ' chemistry experiments</h2>' + EXPS.map((e, i) => '<div class="card" data-i="' + i + '"><b>' + (i + 1) + '. ' + e.t + '</b><div>' + e.d + '</div></div>').join('') + '<div class="card"><div>Or invent your own: add containers, pick any chemical on top and tap a container. Every observation is saved in your Lab Journal.</div></div>';
+  $('exp').style.display = 'block'; $('xExp').onclick = () => { $('exp').style.display = 'none'; };
+  $('exp').onclick = (ev) => { const d = ev.target.closest('.card'); if (d && d.dataset.i != null) { $('exp').style.display = 'none'; loadExp(EXPS[+d.dataset.i]); } };
+};
+Cam.pitch = 0.95; Cam.base = 30; Cam.dist = 30; resize(); $('bDemo').onclick(); requestAnimationFrame(frame);
+window.__lab = { loadExp, EXPS, dayStep, cons: () => cons, addChem, byId, select: (id) => { sel = id; }, setChem: (k) => { chem = k; }, P, Cam };
+if (typeof window.__START === 'number' && EXPS[window.__START]) loadExp(EXPS[window.__START]);
+</script></body></html>

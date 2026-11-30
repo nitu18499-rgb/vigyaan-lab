@@ -1,0 +1,55 @@
+# Vigyaan Lab (विज्ञान लैब)
+
+AI chat · Free Science Store · Practical Lab (3D Electric, Chemistry, Physics labs + Open Bench) · AdMob-ready.
+React Native + Expo SDK 54. सब कुछ free tools से।
+
+## ⚠️ Lovable में मत डालना
+Lovable सिर्फ़ वेबसाइट (React + Vite) बनाता है। यह React Native / Expo ऐप नहीं चला सकता। सही रास्ता नीचे है।
+
+## Phone से GitHub पर डालना
+1. ZIP को extract करो (Files app → ZIP → Extract).
+2. github.com पर नई repository बनाओ (या पुरानी खोलो) → **Add file → Upload files**.
+3. extract हुए folder के **अंदर की** सारी files और folders चुनकर upload करो। `package.json` repo के सबसे ऊपर (root) दिखना चाहिए।
+4. **Commit changes** दबाओ।
+
+## EAS से APK बनाना (free plan)
+1. https://expo.dev पर free account बनाओ और login करो।
+2. **Create a project** → नाम `vigyaan-lab`। फिर Project settings → **GitHub** → अपनी repo जोड़ो।
+3. **Builds → Create build → Android**, profile **preview** चुनो (यह APK बनाता है; पहली बार यही चलाओ)।
+4. पूछे तो **Generate new Android Keystore** चुनो (APK अपने-आप signed होगा)।
+5. Build पूरा होने पर APK का link मिलेगा → phone में install करो।
+- अगर build फ़ेल हो, उसका **Logs** खोलकर आख़िरी 30 लाइनें मुझे भेजो।
+- Play Store के लिए बाद में `eas.json` में `buildType` को `app-bundle` करना होगा।
+
+## AdMob चालू करना (बाद में, पहला APK चलने के बाद)
+1. `package.json` में `"react-native-google-mobile-ads"` जोड़ो (`npx expo install react-native-google-mobile-ads`).
+2. `app.json` में plugin:
+```json
+"plugins": [["react-native-google-mobile-ads", {
+  "androidAppId": "ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY",
+  "iosAppId": "ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY" }]]
+```
+3. `src/ads/adService.js` में असली AdUnit IDs डालो और `ADMOB_ENABLED = true` करो।
+4. `src/components/BannerAd.js` और `src/ads/AdProvider.js` में commented code uncomment करो।
+5. AdMob वाला ऐप Expo Go में नहीं चलता, सिर्फ़ EAS के build में।
+
+## फ़ोल्डर
+```
+index.js, App.js        -> शुरुआत + tabs + banner ad
+src/screens             -> AIChatScreen, StoreScreen, LabScreen
+src/labs                -> 3D labs (auto-generated, WebView में चलते हैं)
+labs-src/               -> 3D labs का source (engine, electric, chem, physics)
+src/ads                 -> AdMob placeholder + असली code के comments
+```
+3D labs बदलने हों तो `python3 labs-src/build_labs.py` (computer पर) फिर से चलाओ।
+
+## नए फीचर (Progress tab + lab tools)
+- **Progress tab:** XP, level, daily experiment, streak (rewarded ad से बचा सकते हो), badges, experiment map (61 तारे), class packs (6–12), settings (Hindi/English, daily reminder, report details), kits और schools।
+- **हर lab के ऊपर toolbar:** Predict (क्या होगा?), Viva, Explain (AI + आवाज़), Report (school-format PDF), Share।
+- **Teacher/class mode (बिना server):** Progress → My class → Teacher mode में experiments चुनकर class code बनाओ और WhatsApp पर भेजो; बच्चे code चिपकाकर जुड़ते हैं और result code वापस भेजते हैं।
+- **Rewarded ads:** streak बचाना, 1 घंटे 2x XP, और ज़्यादा AI explanations। (अभी placeholder; असली AdMob के लिए `admob/README.txt`)
+
+## आपको क्या बदलना है (कमाई वाली चीज़ें)
+- `src/config.js`: `playLink` (publish के बाद Play/Indus का link) और `schoolEmail`।
+- `src/data/kits.js`: हर kit में अपना affiliate/shop link (`url`)। खाली हो तो "Coming soon" दिखता है।
+- `admob/ids.json`: असली AdMob IDs (पहले `useTestAds: true` रखो)।

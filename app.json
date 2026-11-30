@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Vigyaan Lab",
+    "slug": "vigyaan-lab",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#0E1424",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0E1424"
+    },
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "android": {
+      "package": "com.vigyaanlab.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0E1424"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.vigyaanlab.app",
+      "supportsTablet": true
+    }
+  }
+}

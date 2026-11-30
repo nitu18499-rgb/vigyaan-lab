@@ -1,0 +1,360 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0B1020;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#EAF0FF;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;background:radial-gradient(circle at 50% 25%,#1d2c52,#0a0f1e 75%)}
+#pal{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:7px 8px;background:rgba(14,20,36,.88);z-index:3;border-bottom:1px solid #2A3A62}
+#pal button{flex:none;border:1px solid #2A3A62;background:#1E2B4D;color:#EAF0FF;border-radius:12px;padding:7px 10px;font-size:12px;font-weight:700}
+#pal button:active{background:#35D6C4;color:#06201C}
+#info{position:fixed;top:52px;left:8px;right:8px;z-index:2;font-size:13px;line-height:1.35;text-shadow:0 1px 3px #000;pointer-events:none}
+#info b{color:#35D6C4}
+#tools{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:rgba(14,20,36,.9);z-index:3;border-top:1px solid #2A3A62}
+#tools button{flex:1 1 22%;border:1.5px solid #2A3A62;background:#16203A;color:#EAF0FF;border-radius:12px;padding:9px 4px;font-size:12px;font-weight:700}
+#tools button.on{border-color:#35D6C4;background:#0F4B45}
+#tools button:disabled{opacity:.35}
+#exp{position:fixed;inset:0;background:rgba(8,12,24,.96);z-index:9;overflow-y:auto;padding:14px;display:none}
+#exp h2{margin:4px 0 12px;font-size:18px}#exp .x{position:fixed;right:14px;top:12px;border:0;background:#1E2B4D;color:#fff;border-radius:99px;padding:8px 14px;font-weight:700}
+.card{border:1.5px solid #2A3A62;background:#16203A;border-radius:14px;padding:11px;margin-bottom:9px}.card b{color:#35D6C4}.card div{font-size:12.5px;color:#9AA8C7;margin-top:3px}
+#lightRow{display:none;flex:1 1 100%;align-items:center;gap:8px;font-size:12px;font-weight:700}#lightRow input{flex:1}
+#toast{position:fixed;left:12px;right:12px;bottom:112px;background:#0F6F66;color:#fff;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:13px;opacity:0;transition:opacity .25s;z-index:4;pointer-events:none}
+/*COMMONCSS*/</style></head><body>
+<canvas id="cv"></canvas>
+<div id="exp"></div><div id="pal"></div><div id="info"></div><div id="toast"></div>
+<div id="tools">
+ <button id="tMove" class="on">✋ Move</button><button id="tWire">〰 Wire</button><button id="tDel">🗑 Erase</button><button id="bRot">↻ Rotate</button>
+ <button id="bMinus">− Value</button><button id="bPlus">+ Value</button><button id="bFix">🔧 Repair</button><button id="bDemo">⚡ Demo</button><button id="bSpin">🔄 Spin</button><button id="bClear">Clear</button>
+ <div id="lightRow">☀ Light <input id="light" type="range" min="0" max="100" value="100"></div>
+</div>
+<script>
+/*CORE*/
+/*ENGINE*/
+const ICON = { coin3: '🪙 3V', lemon: '🍋 Lemon', fuse: '🧯 Fuse', ldr: '☀ LDR', rheo: '🎛 Rheostat', bat15: '🔋 1.5V', bat9: '🔋 9V', res: '▭ Resistor', ledR: '🔴 LED', ledG: '🟢 LED', ledB: '🔵 LED', dio: '▶| Diode', bulb: '💡 Bulb', sw: '🎚 Switch', cap: '⏚ Capacitor', buz: '🔔 Buzzer', motor: '⚙ Motor', amm: '🅐 Ammeter', volt: '🅥 Voltmeter' };
+let task = null, comps = [], wires = [], sel = null, tool = 'move', pend = null, nid = 1, time = 0, res = { comp: {}, iout: {}, volt: {} };
+const $ = (id) => document.getElementById(id);
+const WCOL = [[230, 60, 60], [60, 120, 240], [60, 190, 90], [240, 160, 40], [170, 90, 220]];
+const fmtI = (i) => { const a = Math.abs(i); return a < 1e-6 ? '0 mA' : a < 1 ? (i * 1000).toFixed(a < 0.01 ? 2 : 1) + ' mA' : i.toFixed(2) + ' A'; };
+const fmtV = (v) => v.toFixed(2) + ' V';
+const fmtR = (r) => r >= 1000 ? (r / 1000) + ' kΩ' : r + ' Ω';
+const nameOf = (c) => { const t = TYPES[c.type]; return t.kind === 'res' ? t.name + ' ' + fmtR(t.vals[c.val]) : t.name; };
+
+/* ----- build palette ----- */
+$('pal').innerHTML = Object.keys(TYPES).map((k) => '<button data-k="' + k + '">' + ICON[k] + '</button>').join('');
+$('pal').addEventListener('click', (e) => { const k = e.target.dataset.k; if (k) addComp(k); });
+
+function freeSpot() {
+  for (const z of [-4.5, -1.5, 1.5, 4.5]) for (let x = -3.2; x <= 3.2; x += 3.2) if (!comps.some((c) => Math.hypot(c.x - x, c.z - z) < 2.8)) return [x, z];
+  return [0, 0];
+}
+function addComp(type, x, z, rot, silent) {
+  if (comps.length >= 24) { say('Workbench is full (24 parts). Erase something first.'); return null; }
+  const sp = freeSpot(), t = TYPES[type];
+  const c = { id: nid++, type, x: x == null ? sp[0] : x, z: z == null ? sp[1] : z, rot: rot || 0, val: t.def || 0, closed: false, burned: false, on: false, vc: 0, spin: 0 };
+  comps.push(c); sel = c.id;
+  if (!silent) say('Added ' + nameOf(c), true);
+  return c;
+}
+const byId = (id) => comps.find((c) => c.id === id);
+const T = (c, lx, ly, lz) => { const r = c.rot & 3, a = r === 0 ? [lx, lz] : r === 1 ? [lz, -lx] : r === 2 ? [-lx, -lz] : [-lz, lx]; return [c.x + a[0], ly, c.z + a[1]]; };
+const termW = (key) => { const p = key.split(':'); const c = byId(+p[0]); return c ? T(c, p[1] === '1' ? 1.2 : -1.2, 0.3, 0) : [0, 0, 0]; };
+
+/* ----- interaction ----- */
+function hitComp(x, y) {
+  let best = null, bd = 1e9;
+  comps.forEach((c) => { const q = P(c.x, 0.4, c.z), d = Math.hypot(q.x - x, q.y - y); if (d < 1.5 * q.k && d < bd) { bd = d; best = c; } });
+  return best;
+}
+function hitTerm(x, y) {
+  let best = null, bd = 1e9;
+  comps.forEach((c) => [0, 1].forEach((t) => { const w = T(c, t ? 1.2 : -1.2, 0.3, 0), q = P(w[0], w[1], w[2]), d = Math.hypot(q.x - x, q.y - y); if (d < Math.max(24, 0.55 * q.k) && d < bd) { bd = d; best = c.id + ':' + t; } }));
+  return best;
+}
+function arc(a, b) {
+  const pts = [], n = 14, len = Math.hypot(a[0] - b[0], a[2] - b[2]);
+  for (let i = 0; i <= n; i++) { const t = i / n; pts.push([a[0] + (b[0] - a[0]) * t, 0.3 + Math.sin(Math.PI * t) * (0.5 + 0.09 * len), a[2] + (b[2] - a[2]) * t]); }
+  return pts;
+}
+function hitWire(x, y) {
+  for (const w of wires) { for (const p of arc(termW(w.a), termW(w.b))) { const q = P(p[0], p[1], p[2]); if (Math.hypot(q.x - x, q.y - y) < 16) return w; } }
+  return null;
+}
+let dragId = null;
+App.down = (x, y) => {
+  if (tool !== 'move') return false;
+  const c = hitComp(x, y); if (!c) return false;
+  sel = c.id; dragId = c.id; return true;
+};
+App.move = (x, y) => {
+  const c = byId(dragId); if (!c) return;
+  const g = unproject(x, y, 0); if (!g) return;
+  c.x = Math.max(-5, Math.min(5, Math.round(g[0] * 2) / 2)); c.z = Math.max(-5.6, Math.min(5.6, Math.round(g[2] * 2) / 2));
+};
+App.up = () => { dragId = null; };
+App.tap = (x, y) => {
+  if (tool === 'wire') {
+    const k = hitTerm(x, y);
+    if (!k) { pend = null; return; }
+    if (!pend) { pend = k; say('Now tap the second terminal'); return; }
+    if (pend !== k && !wires.some((w) => (w.a === pend && w.b === k) || (w.a === k && w.b === pend))) {
+      wires.push({ a: pend, b: k, ph: 0, I: 0, ci: wires.length % WCOL.length });
+      say('Wire connected', true);
+    }
+    pend = null; return;
+  }
+  if (tool === 'del') {
+    const c = hitComp(x, y);
+    if (c) { delComp(c.id); return; }
+    const w = hitWire(x, y); if (w) { wires = wires.filter((q) => q !== w); say('Wire removed', true); }
+    return;
+  }
+  const c = hitComp(x, y);
+  if (c) { sel = c.id; if (TYPES[c.type].kind === 'sw') { c.closed = !c.closed; say('Switch ' + (c.closed ? 'ON' : 'OFF'), true); } }
+  else sel = null;
+};
+function delComp(id) {
+  const c = byId(id); if (!c) return;
+  wires = wires.filter((w) => !w.a.startsWith(id + ':') && !w.b.startsWith(id + ':'));
+  comps = comps.filter((q) => q.id !== id); if (sel === id) sel = null; say('Removed ' + nameOf(c), true);
+}
+function setTool(t) { tool = t; pend = null; $('tMove').className = t === 'move' ? 'on' : ''; $('tWire').className = t === 'wire' ? 'on' : ''; $('tDel').className = t === 'del' ? 'on' : ''; if (t === 'wire') say('Wire tool: tap one terminal (gold dot), then another'); }
+$('tMove').onclick = () => setTool('move'); $('tWire').onclick = () => setTool('wire'); $('tDel').onclick = () => setTool('del');
+$('bRot').onclick = () => { const c = byId(sel); if (!c) return say('Tap a part first, then press Rotate'); c.rot = (c.rot + 1) & 3; };
+function adjust(dir) {
+  const c = byId(sel); if (!c) return say('Tap a resistor first');
+  const t = TYPES[c.type]; if (t.kind !== 'res') return say('Value can be changed only for a resistor or rheostat');
+  const n = c.val + dir; if (n < 0 || n >= t.vals.length) return say('Already at the ' + (dir > 0 ? 'maximum' : 'minimum') + ' value');
+  c.val = n; say(nameOf(c), true);
+}
+$('bPlus').onclick = () => adjust(1); $('bMinus').onclick = () => adjust(-1);
+$('bFix').onclick = () => { const c = byId(sel); if (!c) return say('Tap a damaged part first'); if (!c.burned) return say('This part is not damaged'); c.burned = false; say('Repaired ' + nameOf(c), true); };
+$('bClear').onclick = () => { post({ type: 'exp', lab: 'elec', index: -1 }); task = null; comps = []; wires = []; sel = null; pend = null; say('Workbench cleared', true); };
+$('bDemo').onclick = () => {
+  post({ type: 'exp', lab: 'elec', index: -1 });
+  comps = []; wires = []; nid = 1;
+  const b = addComp('bat9', -3.5, 4, 0, true), s = addComp('sw', 1.5, 4, 0, true), r = addComp('res', 4.5, 0, 1, true), l = addComp('ledR', 0, -4, 2, true);
+  const W = (a, bb) => wires.push({ a, b: bb, ph: 0, I: 0, ci: wires.length % WCOL.length });
+  W(b.id + ':1', s.id + ':0'); W(s.id + ':1', r.id + ':0'); W(r.id + ':1', l.id + ':0'); W(l.id + ':1', b.id + ':0');
+  sel = s.id; say('Demo: battery → switch → resistor → LED. Tap the switch to turn it ON!', true);
+};
+
+/* ----- draw components ----- */
+const RC = [[20, 20, 20], [140, 80, 30], [220, 40, 40], [250, 140, 30], [240, 220, 40], [50, 170, 60], [50, 90, 220], [150, 60, 200], [140, 140, 140], [240, 240, 240]];
+function bands(R) { const e = Math.floor(Math.log10(R)), m = Math.round(R / Math.pow(10, Math.max(0, e - 1))); return e < 1 ? [Math.floor(R / 10), R % 10, 0] : [Math.floor(m / 10), m % 10, e - 1]; }
+const METAL = [200, 200, 210];
+function lead(c, x0, x1) { line3([tp(x0, 0.3, 0), tp(x1, 0.3, 0)], 0.06, METAL); }
+function drawComp(c) {
+  TF = (x, y, z) => T(c, x, y, z);
+  const t = TYPES[c.type], r = res.comp[c.id] || { i: 0, v: 0 }, I = Math.abs(r.i);
+  const burnt = c.burned;
+  switch (t.kind) {
+    case 'bat': {
+      lead(c, -1.2, -0.9); lead(c, 0.9, 1.2);
+      if (c.type === 'coin3') { cylX(-0.3, 0.6, 0, 0.6, 0.6, [190, 192, 205], 22); cylX(0.3, 0.6, 0, 0.06, 0.45, [225, 200, 120], 20); text3(0, 1.45, 0, '3V', 0.3); }
+      else if (c.type === 'lemon') { sphere(0, 0.7, 0, 0.78, [250, 222, 50]); line3([tp(-0.3, 1.05, 0.1), tp(-0.3, 0.2, 0.1)], 0.07, [170, 175, 190]); line3([tp(0.3, 1.05, 0.1), tp(0.3, 0.2, 0.1)], 0.07, [220, 140, 80]); text3(0, 1.65, 0, 'Lemon 0.9V', 0.24); }
+      else if (c.type === 'bat9') { box(0, 0.45, 0, 1.8, 0.9, 0.9, [28, 28, 34]); box(0, 0.92, 0, 1.8, 0.05, 0.9, [60, 170, 230]); text3(0, 1.08, 0, '9V', 0.3); }
+      else { cylX(-0.9, 0.5, 0, 1.7, 0.42, [40, 95, 210], 16); cylX(0.8, 0.5, 0, 0.18, 0.2, [225, 200, 120], 12); cylX(-0.9, 0.5, 0, 0.1, 0.42, [190, 190, 200], 16); text3(0, 0.98, 0, '1.5V', 0.28); }
+      text3(1.05, 0.75, 0, '+', 0.36, [255, 120, 120]); text3(-1.05, 0.75, 0, '−', 0.36, [150, 190, 255]);
+      break;
+    }
+    case 'res': {
+      const body = c.type === 'rheo' ? [70, 110, 200] : [226, 200, 150];
+      lead(c, -1.2, -0.5); lead(c, 0.5, 1.2);
+      cylX(-0.5, 0.38, 0, 1.0, 0.2, body, 14, 1, 0.2);
+      cylX(-0.55, 0.38, 0, 0.12, 0.29, body, 12); cylX(0.43, 0.38, 0, 0.12, 0.29, body, 12);
+      const b = bands(t.vals[c.val]);
+      [-0.36, -0.16, 0.04].forEach((x, k) => cylX(x, 0.38, 0, 0.09, 0.215, RC[b[k]] || RC[0], 12));
+      cylX(0.3, 0.38, 0, 0.09, 0.215, [212, 175, 55], 12);
+      if (I * I * t.vals[c.val] > 0.25) glow(0, 0.4, 0, 1.4, [255, 120, 40], 0.5);
+      break;
+    }
+    case 'led': {
+      const br = burnt ? 0 : Math.min(1, I / 0.015), col = t.col;
+      lead(c, -1.2, -0.3); lead(c, 0.3, 1.2);
+      cylY(0, 0.1, 0, 0.5, 0.34, burnt ? [60, 60, 60] : [col[0] * 0.6 + 40, col[1] * 0.6 + 40, col[2] * 0.6 + 40], 14, 0.8);
+      cylY(0, 0.1, 0, 0.12, 0.42, [col[0] * 0.5, col[1] * 0.5, col[2] * 0.5], 14);
+      sphere(0, 0.62, 0, 0.34, burnt ? [70, 70, 70] : [Math.min(255, col[0] * (0.6 + br * 0.4) + br * 90), Math.min(255, col[1] * (0.6 + br * 0.4) + br * 90), Math.min(255, col[2] * (0.6 + br * 0.4) + br * 90)], 0.95);
+      if (br > 0.02) glow(0, 0.65, 0, 1.2 + 2.2 * br, col, 0.45 + 0.45 * br);
+      text3(-0.8, 0.75, 0, '+', 0.34, [255, 140, 140]); text3(0.8, 0.75, 0, '−', 0.34, [150, 190, 255]);
+      if (burnt) text3(0, 1.4, 0, 'BURNED', 0.28, [255, 90, 90]);
+      break;
+    }
+    case 'dio': {
+      lead(c, -1.2, -0.55); lead(c, 0.55, 1.2);
+      cylX(-0.55, 0.36, 0, 1.1, 0.2, [26, 26, 30], 14); cylX(0.34, 0.36, 0, 0.14, 0.215, [215, 215, 220], 14);
+      text3(0, 0.82, 0, 'A ▶| K', 0.24, [200, 210, 230]);
+      break;
+    }
+    case 'bulb': {
+      const pw = I * I * 15, br = burnt ? 0 : Math.min(1, pw / 2);
+      lead(c, -1.2, -0.3); lead(c, 0.3, 1.2);
+      cylY(0, 0.1, 0, 0.5, 0.34, [150, 150, 160], 12);
+      sphere(0, 0.95, 0, 0.62, burnt ? [90, 90, 90] : [255, 250, 225], burnt ? 0.5 : 0.35 + 0.4 * br);
+      const fil = burnt ? [90, 90, 90] : [255, 150 + 90 * br, 40 + 120 * br];
+      line3([tp(-0.14, 0.6, 0), tp(-0.07, 0.95, 0), tp(0, 0.7, 0), tp(0.07, 0.95, 0), tp(0.14, 0.6, 0)], 0.04, fil);
+      if (br > 0.02) glow(0, 0.95, 0, 1.8 + 2.4 * br, [255, 210, 90], 0.4 + 0.5 * br);
+      if (burnt) text3(0, 1.8, 0, 'BURNED', 0.28, [255, 90, 90]);
+      break;
+    }
+    case 'sw': {
+      lead(c, -1.2, -0.6); lead(c, 0.6, 1.2);
+      box(0, 0.12, 0, 1.4, 0.24, 0.7, [48, 54, 72]);
+      sphere(-0.55, 0.3, 0, 0.1, [230, 190, 60]); sphere(0.55, 0.3, 0, 0.1, [230, 190, 60]);
+      const e = c.closed ? tp(0.55, 0.34, 0) : tp(0.45, 0.95, 0);
+      line3([tp(-0.55, 0.3, 0), e], 0.09, [235, 70, 70]);
+      text3(0, -0.2, 0.65, c.closed ? 'ON' : 'OFF', 0.28, c.closed ? [90, 255, 140] : [255, 130, 130]);
+      break;
+    }
+    case 'cap': {
+      lead(c, -1.2, -0.38); lead(c, 0.38, 1.2);
+      cylY(0, 0.05, 0, 1.0, 0.38, [40, 75, 170], 16); box(-0.2, 0.55, 0.37, 0.14, 0.9, 0.04, [200, 210, 240]);
+      const ch = Math.min(1, Math.abs(c.vc) / 9);
+      box(0, 1.25, 0, 0.7, 0.12, 0.12, [40, 40, 60]); box(-0.35 + ch * 0.35, 1.25, 0, 0.7 * ch + 0.001, 0.14, 0.14, [90, 230, 140]);
+      text3(0, 1.55, 0, '470µF · ' + Math.abs(c.vc).toFixed(1) + 'V', 0.24);
+      break;
+    }
+    case 'load': {
+      const isM = c.type === 'motor';
+      lead(c, -1.2, -0.5); lead(c, 0.5, 1.2);
+      if (isM) {
+        cylX(-0.7, 0.55, 0, 1.4, 0.46, [165, 170, 185], 16); cylX(0.7, 0.55, 0, 0.5, 0.07, [230, 230, 235], 8);
+        const a = c.spin, cx = 1.2;
+        for (let k = 0; k < 3; k++) { const an = a + k * 2.094; line3([tp(cx, 0.55, 0), tp(cx, 0.55 + 0.55 * Math.sin(an), 0.55 * Math.cos(an))], 0.1, [255, 140, 70]); }
+      } else {
+        cylY(0, 0.1, 0, 0.7, 0.5, [30, 30, 36], 16); dot(0, 0.82, 0, 0.12, [90, 90, 100]);
+        if (I > 0.002) for (let k = 0; k < 3; k++) { const ph = (time * 1.5 + k / 3) % 1; sphere(0, 0.85 + ph * 0.7, 0, 0.22 + ph * 0.3, [200, 220, 255], (1 - ph) * 0.35); }
+      }
+      break;
+    }
+    case 'fuse': {
+      lead(c, -1.2, -0.8); lead(c, 0.8, 1.2);
+      cylX(-0.8, 0.4, 0, 1.6, 0.26, [200, 230, 255], 14, 0.35);
+      line3([tp(-0.8, 0.4, 0), tp(0.8, 0.4, 0)], 0.04, c.burned ? [40, 40, 40] : [235, 235, 245]);
+      if (!c.burned && Math.abs(c.I || 0) > 0.2) glow(0, 0.4, 0, 1.3, [255, 160, 60], 0.6);
+      text3(0, 0.95, 0, c.burned ? 'BLOWN' : 'Fuse 0.5A', 0.24, c.burned ? [255, 90, 90] : [220, 230, 250]);
+      break;
+    }
+    case 'ldr': {
+      lead(c, -1.2, -0.45); lead(c, 0.45, 1.2);
+      cylY(0, 0.1, 0, 0.14, 0.48, [205, 135, 60], 18);
+      line3([tp(-0.3, 0.27, -0.2), tp(0.3, 0.27, -0.1), tp(-0.3, 0.27, 0.05), tp(0.3, 0.27, 0.15)], 0.04, [80, 40, 10]);
+      text3(0, 0.78, 0, '☀ ' + Math.round(ENV.light * 100) + '%', 0.26, [255, 225, 110]);
+      break;
+    }
+    case 'amm': case 'volt': {
+      const isA = t.kind === 'amm';
+      lead(c, -1.2, -0.9); lead(c, 0.9, 1.2);
+      box(0, 0.5, 0, 1.8, 1.0, 1.1, isA ? [235, 195, 60] : [90, 195, 120]);
+      box(0, 1.03, 0, 1.4, 0.05, 0.7, [18, 24, 30]);
+      text3(0, 1.1, 0, isA ? fmtI(r.i) : fmtV(r.v), 0.3, [120, 255, 160]);
+      text3(0, 0.55, 0.57, isA ? 'A' : 'V', 0.42, [30, 30, 30]);
+      break;
+    }
+  }
+  TF = (x, y, z) => [x, y, z];
+  [0, 1].forEach((k) => {
+    const w = T(c, k ? 1.2 : -1.2, 0.3, 0), key = c.id + ':' + k, isP = pend === key;
+    sphere(w[0], w[1], w[2], tool === 'wire' ? (isP ? 0.3 : 0.22) : 0.15, isP ? [255, 150, 40] : tool === 'wire' ? [120, 255, 160] : [235, 195, 70]);
+  });
+  TF = (x, y, z) => [x, y, z];
+}
+
+function drawScene() {
+  TF = (x, y, z) => [x, y, z];
+  DB = 1000;
+  box(0, -0.25, 0, 13, 0.5, 14, [20, 96, 74]);
+  box(0, -0.9, 0, 14, 0.6, 15, [30, 36, 54]);
+  DB = 999; // board details are painted just after the board itself
+  for (let x = -6; x <= 6; x += 1) for (let z = -6; z <= 6; z += 1) dot(x, 0.02, z, 0.05, [140, 220, 190], 0.7);
+  line3([[-6.1, 0.03, -6.8], [6.1, 0.03, -6.8], [6.1, 0.03, 6.8], [-6.1, 0.03, 6.8], [-6.1, 0.03, -6.8]], 0.05, [170, 235, 210], 0.55);
+  [-5.4, 5.4].forEach((z) => line3([[-5, 0.03, z], [5, 0.03, z]], 0.09, [205, 150, 70], 0.3));
+  [[-6, -6.5], [6, -6.5], [6, 6.5], [-6, 6.5]].forEach((h) => { dot(h[0], 0.03, h[1], 0.3, [12, 44, 36]); dot(h[0], 0.04, h[1], 0.19, [205, 212, 220]); });
+  DB = 0;
+  comps.forEach((c) => shadow(c.x, c.z, 1.2, 0.17, 1.2));
+  drawObjects();
+  withMirror(drawObjects, 0.12);
+}
+function drawObjects() {
+  comps.forEach(drawComp);
+  wires.forEach((w) => {
+    const pts = arc(termW(w.a), termW(w.b)), col = WCOL[w.ci || 0];
+    line3(pts, 0.1, col);
+    if (Math.abs(w.I) > 1e-4) for (let k = 0; k < 4; k++) { const f = (((w.ph + k / 4) % 1) + 1) % 1, p = pts[Math.min(pts.length - 1, Math.floor(f * (pts.length - 1)))]; sphere(p[0], p[1] + 0.02, p[2], 0.11, [255, 235, 90]); }
+  });
+  const c = byId(sel);
+  if (c) {
+    const o = [[-1.6, -0.9], [1.6, -0.9], [1.6, 0.9], [-1.6, 0.9], [-1.6, -0.9]].map((p) => T(c, p[0], 0.03, p[1]));
+    line3(o, 0.06, [60, 220, 255]);
+  }
+}
+
+/* ----- simulation step ----- */
+let frameNo = 0;
+function step(dt) {
+  res = solve(comps, wires, dt, true);
+  comps.forEach((c) => {
+    const t = TYPES[c.type], r = res.comp[c.id] || { i: 0 };
+    if (!c.burned && t.kind === 'led' && Math.abs(r.i) > 0.04) { c.burned = true; say('💥 ' + t.name + ' burned! Too much current. Use a resistor in series.', true); }
+    if (!c.burned && t.kind === 'fuse' && Math.abs(r.i) > 0.5) { c.burned = true; say('💥 Fuse blown! It protected the circuit from too much current.', true); }
+    if (!c.burned && t.kind === 'bulb' && r.i * r.i * 15 > 4) { c.burned = true; say('💥 Bulb burned! Voltage was too high for it.', true); }
+    if (t.kind === 'load' && c.type === 'motor') c.spin += Math.min(30, Math.abs(r.i) * 60) * dt * 6;
+    c.I = r.i;
+  });
+  const cnt = {}; wires.forEach((w) => { cnt[w.a] = (cnt[w.a] || 0) + 1; cnt[w.b] = (cnt[w.b] || 0) + 1; });
+  wires.forEach((w) => {
+    const ia = (res.iout[w.a] || 0) / cnt[w.a], ib = -(res.iout[w.b] || 0) / cnt[w.b];
+    w.I = Math.abs(ia) >= Math.abs(ib) ? ia : ib;
+    if (Math.abs(w.I) > 1e-4) w.ph += dt * Math.sign(w.I) * Math.min(1.6, 0.25 + Math.abs(w.I) * 60);
+  });
+}
+function info() {
+  const c = byId(sel), el = $('info'), tk = task ? '📚 <b>' + task.t + '</b> — ' + task.d + '<br>' : '';
+  $('lightRow').style.display = comps.some((q) => q.type === 'ldr') ? 'flex' : 'none';
+  if (!c) { el.innerHTML = tk + (comps.length ? 'Tap a part to see its voltage & current. Drag to move. Drag empty space to rotate view.' : 'Tap a part in the top bar to add it, or press <b>⚡ Demo</b> / <b>📚 Experiments</b>.'); return; }
+  const r = res.comp[c.id] || { i: 0, v: 0 };
+  el.innerHTML = tk + '<b>' + nameOf(c) + '</b>' + (c.burned ? ' <span style="color:#ff7a7a">(burned)</span>' : '') + ' · V = ' + fmtV(r.v) + ' · I = ' + fmtI(r.i) + ' · P = ' + (Math.abs(r.v * r.i) * 1000).toFixed(1) + ' mW';
+}
+let last = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts; time += dt; frameNo++;
+  if (Spin.on && !ptrs.size) Cam.yaw += dt * 0.35;
+  step(dt); drawScene(); render(); if (frameNo % 6 === 0) info();
+  requestAnimationFrame(frame);
+}
+resize(); setTool('move'); $('bDemo').onclick(); requestAnimationFrame(frame);
+/* ----- experiment library ----- */
+const SL = [[-3.5, 4, 0], [1.5, 4, 0], [4.5, 0.5, 1], [1, -4, 2], [-4.5, -0.5, 3], [-4, -5, 0]];
+const loop = (n) => Array.from({ length: n }, (_, i) => [i, 1, (i + 1) % n, 0]);
+const DIV = [[0, 1, 1, 0], [1, 1, 2, 0], [2, 1, 0, 0], [3, 0, 2, 0], [3, 1, 2, 1]];
+const EXPS = [
+  { t: 'Simple circuit', d: 'Two 1.5V cells in series make 3V. Tap the switch: the bulb glows.', p: [['bat15'], ['bat15'], ['sw'], ['bulb']], w: loop(4) },
+  { t: 'LED needs a resistor', d: 'Switch ON. Select the resistor and press − Value down to 10 Ω: the LED can burn!', p: [['bat9'], ['sw'], ['res', 4], ['ledR']], w: loop(4) },
+  { t: 'Series bulbs', d: 'Two bulbs share the voltage, so each glows less than a single bulb.', p: [['bat9'], ['sw'], ['bulb'], ['bulb']], w: loop(4) },
+  { t: 'Parallel bulbs', d: 'Each bulb gets the full 3V and stays bright. Both are fed from the same switch.', p: [['coin3'], ['sw'], ['bulb'], ['bulb']], w: [[0, 1, 1, 0], [1, 1, 2, 0], [1, 1, 3, 0], [2, 1, 0, 0], [3, 1, 0, 0]] },
+  { t: "Ohm's law", d: 'Select the resistor, press + / − Value and watch the ammeter and voltmeter: V = I × R.', p: [['bat9'], ['amm'], ['res', 5], ['volt']], w: DIV },
+  { t: 'Voltage divider', d: 'Two equal resistors split 9V in half. Change one resistor and see the reading change.', p: [['bat9'], ['res', 5], ['res', 5], ['volt']], w: DIV },
+  { t: 'Diode: one-way valve', d: 'Current flows only one way. Select the diode and press ↻ Rotate: the LED goes off.', p: [['bat9', 0, 1], ['sw', 0, 1], ['dio'], ['res', 4], ['ledR']], w: loop(5) },
+  { t: 'Capacitor charging', d: 'Switch ON: the capacitor charges slowly through the resistor. Switch OFF: it stays charged.', p: [['bat9'], ['sw'], ['res', 5], ['cap'], ['volt']], w: [[0, 1, 1, 0], [1, 1, 2, 0], [2, 1, 3, 1], [3, 0, 0, 0], [4, 0, 3, 0], [4, 1, 3, 1]] },
+  { t: 'Electric motor', d: 'Switch ON: current makes the motor spin. More current = faster.', p: [['bat9'], ['sw'], ['motor']], w: loop(3) },
+  { t: 'Fuse protects a circuit', d: 'Switch ON: a low resistor draws too much current and the fuse blows.', p: [['bat9'], ['sw'], ['fuse'], ['res', 0]], w: loop(4) },
+  { t: 'Lemon battery', d: 'Three lemon cells in series give 2.7V: enough to dimly light a red LED.', p: [['lemon'], ['lemon'], ['lemon'], ['ledR']], w: loop(4) },
+  { t: 'Light sensor (LDR)', d: 'Move the Light slider: the LDR resistance changes and so does the current.', p: [['coin3'], ['sw', 0, 1], ['ldr'], ['amm']], w: loop(4) },
+  { t: 'Dimmer with rheostat', d: 'Select the rheostat and press ± Value: more resistance = dimmer bulb.', p: [['bat9'], ['sw', 0, 1], ['rheo'], ['bulb']], w: loop(4) },
+];
+function loadExp(e) {
+  comps = []; wires = []; nid = 1; sel = null; pend = null;
+  e.p.forEach((q, i) => { const c = addComp(q[0], SL[i][0], SL[i][1], SL[i][2], true); if (TYPES[q[0]].vals && q[1] != null) c.val = q[1]; if (q[2]) c.closed = true; });
+  wires = e.w.map((w, i) => ({ a: comps[w[0]].id + ':' + w[1], b: comps[w[2]].id + ':' + w[3], ph: 0, I: 0, ci: i % WCOL.length }));
+  sel = null; task = e; ENV.light = 1; $('light').value = 100; setTool('move');
+  post({ type: 'exp', lab: 'elec', index: EXPS.indexOf(e), name: e.t }); say('Experiment: ' + e.t, true); post({ type: 'log', text: 'Goal: ' + e.d });
+}
+$('pal').insertAdjacentHTML('afterbegin', '<button id="bExp" style="border-color:#FFC247;color:#FFC247">📚 Experiments</button>');
+$('bExp').onclick = () => {
+  $('exp').innerHTML = '<button class="x" id="xExp">Close ✕</button><h2>📚 Electric experiments</h2>' + EXPS.map((e, i) => '<div class="card" data-i="' + i + '"><b>' + (i + 1) + '. ' + e.t + '</b><div>' + e.d + '</div></div>').join('') + '<div class="card"><div>Or build anything yourself: add parts from the top bar and join them with the Wire tool.</div></div>';
+  $('exp').style.display = 'block';
+  $('xExp').onclick = () => { $('exp').style.display = 'none'; };
+  $('exp').onclick = (ev) => { const d = ev.target.closest('.card'); if (d && d.dataset.i != null) { $('exp').style.display = 'none'; loadExp(EXPS[+d.dataset.i]); } };
+};
+$('light').oninput = (e) => { ENV.light = e.target.value / 100; };
+$('bSpin').onclick = () => { Spin.on = !Spin.on; $('bSpin').className = Spin.on ? 'on' : ''; };
+window.__lab = { loadExp, EXPS, comps: () => comps, wires: () => wires, res: () => res, addComp, setTool, Cam, byId };
+if (typeof window.__START === 'number' && EXPS[window.__START]) loadExp(EXPS[window.__START]);
+</script></body></html>
