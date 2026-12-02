@@ -11,10 +11,7 @@
       "resizeMode": "contain",
       "backgroundColor": "#0E1424"
     },
-    "platforms": [
-      "android",
-      "ios"
-    ],
+    "platforms": ["android", "ios"],
     "android": {
       "package": "com.vigyaanlab.app",
       "versionCode": 1,
@@ -26,6 +23,11 @@
     "ios": {
       "bundleIdentifier": "com.vigyaanlab.app",
       "supportsTablet": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6789e8b1-72e4-4e1c-a0c7-8360d7755a87"
+      }
     }
   }
 }
