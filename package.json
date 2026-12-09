@@ -6,7 +6,7 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "eas-build-post-install": "npx expo install expo-notifications || true; npx expo install --fix || true"
+    "eas-build-post-install": "npx expo install --fix || true"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -26,8 +26,5 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2"
-  },
-  "optionalDependencies": {
-    "expo-notifications": "~0.32.0"
   }
 }

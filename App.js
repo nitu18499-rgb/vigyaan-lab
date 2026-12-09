@@ -1,5 +1,6 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -60,6 +61,26 @@ function Tabs() {
   );
 }
 
+// Shown only when the previous run ended with a JavaScript error: lets you share the error text instead of a screenshot.
+function CrashNotice() {
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    AsyncStorage.getItem('vl_last_crash').then((raw) => { if (raw) { try { setInfo(JSON.parse(raw)); } catch (e) { /* ignore */ } } }).catch(() => {});
+  }, []);
+  if (!info) return null;
+  const text = `Vigyaan Lab crash report\n${new Date(info.t).toISOString()}\nfatal: ${info.fatal}\n${info.msg}\n${info.stack}`;
+  const close = () => { AsyncStorage.removeItem('vl_last_crash').catch(() => {}); setInfo(null); };
+  return (
+    <View style={styles.crash}>
+      <Text style={styles.crashTitle}>The app closed last time</Text>
+      <Text style={styles.crashSub}>Please share this text with your developer.</Text>
+      <ScrollView style={styles.crashBox}><Text selectable style={styles.crashText}>{text}</Text></ScrollView>
+      <Pressable style={styles.crashBtn} onPress={() => Share.share({ message: text }).catch(() => {})}><Text style={styles.crashBtnText}>Share report</Text></Pressable>
+      <Pressable style={[styles.crashBtn, { backgroundColor: colors.surface2 }]} onPress={close}><Text style={[styles.crashBtnText, { color: colors.text }]}>Close</Text></Pressable>
+    </View>
+  );
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -76,9 +97,18 @@ export default function App() {
             </TTSProvider>
           </ProgressProvider>
         </LabProvider>
+        <CrashNotice />
       </SafeAreaProvider>
     </ErrorBoundary>
   );
 }
 
-const styles = StyleSheet.create({});
+const styles = StyleSheet.create({
+  crash: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.bg, padding: 20, paddingTop: 60, zIndex: 100 },
+  crashTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  crashSub: { color: colors.muted, marginTop: 4, marginBottom: 10 },
+  crashBox: { flex: 1, backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginBottom: 12 },
+  crashText: { color: colors.text, fontSize: 11.5 },
+  crashBtn: { backgroundColor: colors.primary, borderRadius: 99, paddingVertical: 12, alignItems: 'center', marginBottom: 8 },
+  crashBtnText: { color: colors.bg, fontWeight: '800' },
+});

@@ -1,5 +1,5 @@
 // Metro (the JS bundler). allowOptionalDependencies lets the app start even if an optional package
-// (expo-notifications) is missing: the require() in src/services/notify.js is wrapped in try/catch.
+// is missing (kept as a safety net).
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);

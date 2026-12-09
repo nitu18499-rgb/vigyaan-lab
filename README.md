@@ -53,3 +53,8 @@ src/ads                 -> AdMob placeholder + असली code के comments
 - `src/config.js`: `playLink` (publish के बाद Play/Indus का link) और `schoolEmail`।
 - `src/data/kits.js`: हर kit में अपना affiliate/shop link (`url`)। खाली हो तो "Coming soon" दिखता है।
 - `admob/ids.json`: असली AdMob IDs (पहले `useTestAds: true` रखो)।
+
+## Note (v2)
+- Daily reminder notifications are switched off in this build (a start-up crash was traced to the extra native package). They can be added back later.
+- `app.json` already contains the Expo project id and uses the steadier older engine mode (`newArchEnabled: false`).
+- If the app closes because of a JavaScript error, the next start shows a **crash report** screen with a Share button.
