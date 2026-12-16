@@ -33,6 +33,8 @@ function unproject(sx, sy, yp) {
   return [x1 * cy + z1 * sy_ + Cam.tx, yp, -x1 * sy_ + z1 * cy + Cam.tz];
 }
 
+let QH = true; // HD quality (reflections, particles, smooth cylinders). Saved on the phone.
+try { QH = localStorage.getItem('vl_q') !== 'low'; } catch (e) { /* ignore */ }
 let L = [];
 let DB = 0; // depth bias: set to 1000 while drawing the floor/table so it is always painted first
 let TF = (x, y, z) => [x, y, z];
@@ -56,6 +58,7 @@ function shadow(cx, cz, r, a, sx) { // soft, blurred contact shadow on the floor
   L.push({ t: 6, d: q0.d + 600 + DB, x: q0.x, y: q0.y, rx: Math.max(1, Math.hypot(q1.x - q0.x, q1.y - q0.y)), ry: Math.max(1, Math.abs(q2.y - q0.y)), a: a == null ? 0.3 : a });
 }
 function withMirror(fn, alpha) { // reflections: run the draw function upside-down, faint, painted between floor and objects
+  if (!QH) return;
   const s = L.length; MIR = true; try { fn(); } finally { MIR = false; }
   for (let i = L.length - 1; i >= s; i--) { const it = L[i]; if (it.t === 3 || it.t === 4 || it.t === 6) { L.splice(i, 1); continue; } it.m = alpha || 0.13; it.d += 700; }
 }
@@ -65,7 +68,7 @@ function box(cx, cy, cz, sx, sy, sz, col, a) {
   [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].forEach((q) => poly(q.map((i) => v[i]), col, a));
 }
 function cylX(cx, cy, cz, len, r, col, seg, a, r2) {
-  seg = seg || 24; if (r2 == null) r2 = r;
+  seg = seg || (QH ? 24 : 14); if (r2 == null) r2 = r;
   const A = [], B = [];
   for (let i = 0; i < seg; i++) {
     const t = i / seg * 6.2832, c = Math.cos(t), s = Math.sin(t);
@@ -75,7 +78,7 @@ function cylX(cx, cy, cz, len, r, col, seg, a, r2) {
   poly(A, col, a); poly(B, col, a);
 }
 function cylY(cx, cy, cz, h, r, col, seg, a, r2) {
-  seg = seg || 24; if (r2 == null) r2 = r;
+  seg = seg || (QH ? 24 : 14); if (r2 == null) r2 = r;
   const A = [], B = [];
   for (let i = 0; i < seg; i++) {
     const t = i / seg * 6.2832, c = Math.cos(t), s = Math.sin(t);
@@ -111,7 +114,11 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
   const now = performance.now() / 1000; // drifting light particles for depth
-  for (let i = 0; i < 34; i++) {
+  if (QH) { // slow drifting light for a modern, lively look
+    const gx = W * (0.5 + 0.35 * Math.sin(now * 0.15 + Cam.yaw)), gy = H * 0.34, gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(W, H) * 0.7);
+    gr.addColorStop(0, 'rgba(120,165,255,0.11)'); gr.addColorStop(1, 'rgba(120,165,255,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  }
+  for (let i = 0; i < (QH ? 34 : 10); i++) {
     const x = ((i * 97.3 + now * (4 + (i % 4) * 3)) % (W + 20)) - 10, y = ((i * 53.7 + Math.sin(now * 0.4 + i) * 14 + H * 0.2) % (H + 20)) - 10;
     ctx.fillStyle = 'rgba(' + (i % 2 ? '53,214,196' : '139,124,255') + ',' + (0.1 + 0.12 * ((i * 7) % 5) / 5) + ')';
     ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3), 0, 6.2832); ctx.fill();
@@ -190,6 +197,18 @@ function post(m) {
   } catch (e) {}
 }
 (function () { const v = document.createElement('div'); v.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 52%,rgba(0,0,6,.55) 100%)'; document.body.appendChild(v); })();
+(function () { // HD/SD button and a small info card that opens when tapped
+  const q = document.createElement('button'); q.id = 'qbtn'; q.textContent = QH ? 'HD' : 'SD';
+  q.style.cssText = 'position:fixed;right:8px;top:62px;z-index:3;border:1px solid rgba(130,160,230,.35);background:rgba(8,12,26,.7);color:#EAF0FF;border-radius:99px;padding:5px 10px;font:700 11px system-ui,sans-serif';
+  q.onclick = () => { QH = !QH; q.textContent = QH ? 'HD' : 'SD'; try { localStorage.setItem('vl_q', QH ? 'high' : 'low'); } catch (e) { /* ignore */ } };
+  document.body.appendChild(q);
+  const info = document.getElementById('info');
+  if (info) {
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    Object.defineProperty(info, 'innerHTML', { set(v) { if (this.__last !== v) { this.__last = v; d.set.call(this, v); } }, get() { return d.get.call(this); } });
+    info.addEventListener('click', () => info.classList.toggle('open'));
+  }
+})();
 let toastTimer = 0;
 function say(t, log) {
   const el = document.getElementById('toast'); if (el) { const tb = document.getElementById('tools'); el.style.bottom = ((tb ? tb.offsetHeight : 100) + 10) + 'px'; el.textContent = t; el.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.opacity = 0; }, 2600); }

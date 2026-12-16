@@ -200,6 +200,101 @@ juice|Orange Juice|Kitchen|cup|food liquid acid sugar
 pepper|Black Pepper|Kitchen|shaker-outline|food powder
 chilli|Red Chilli Powder|Kitchen|shaker-outline|food powder
 cloves|Cloves|Kitchen|seed|food hard
+bat3|Coin Cell 3V|Electronics|circle-outline|electric
+bat45|Battery 4.5V|Electronics|battery-medium|electric
+bat6|Battery 6V|Electronics|battery-high|electric
+bat9|9V Battery|Electronics|battery|electric
+bat12|Battery 12V|Electronics|car-battery|electric
+bat16|Battery 16V|Electronics|car-battery|electric
+bat22|Battery 22V|Electronics|car-battery|electric
+lipo|Li-ion Cell 3.7V|Electronics|battery-charging|electric
+solarpanel|Solar Panel 6V|Electronics|solar-panel-large|electric light
+powerbank|Power Bank 5V|Electronics|battery-charging-high|electric
+ledred|Red LED|Electronics|led-on|electric light
+ledgreen|Green LED|Electronics|led-on|electric light
+ledblue|Blue LED|Electronics|led-on|electric light
+ledwhite|White LED|Electronics|led-on|electric light
+ledyellow|Yellow LED|Electronics|led-on|electric light
+ledorange|Orange LED|Electronics|led-on|electric light
+leduv|UV LED|Electronics|led-on|electric light
+ledrgb|RGB LED|Electronics|led-on|electric light
+torchbulb|Torch Bulb 3V|Electronics|lightbulb-on-outline|electric light
+lamp12|Lamp 12V|Electronics|lightbulb-on|electric light
+tubelight|Tube Light|Electronics|lightbulb-fluorescent-tube|electric light glass
+cfl|CFL Bulb|Electronics|lightbulb-cfl|electric light glass
+halogen|Halogen Lamp|Electronics|lightbulb-on|electric light glass
+neon|Neon Lamp|Electronics|lightbulb-outline|electric light glass
+flashlight|Torch (Flashlight)|Electronics|flashlight|electric light
+fairy|Fairy Lights|Electronics|string-lights|electric light
+lasergreen|Green Laser|Electronics|laser-pointer|electric light
+laserblue|Blue Laser|Electronics|laser-pointer|electric light
+relay|Relay|Electronics|chip|electric
+potentiometer|Potentiometer|Electronics|knob|electric
+heatcoil|Heating Coil|Electronics|reload|electric metal
+nichrome|Nichrome Wire|Electronics|chart-line-variant|metal wire
+pushbutton|Push Button|Electronics|gesture-tap-button|electric
+jumpers|Jumper Wires|Electronics|cable-data|metal wire
+clips|Crocodile Clips|Electronics|link-variant|metal
+ebell|Electric Bell|Electronics|bell-ring-outline|electric
+magsmall|Small Magnet|Physics|magnet|magnet metal
+magbig|Big Magnet|Physics|magnet|magnet metal
+maghorse|Horseshoe Magnet|Physics|magnet|magnet metal
+magring|Ring Magnet|Physics|magnet|magnet metal
+magneo|Neodymium Magnet|Physics|magnet|magnet metal
+magfridge|Fridge Magnet|Physics|magnet|magnet soft
+springbal|Spring Balance|Physics|scale|metal
+weight100|Weight 100 g|Physics|weight|metal hard
+weight500|Weight 500 g|Physics|weight|metal hard
+weight1kg|Weight 1 kg|Physics|weight|metal hard
+trolley|Trolley|Physics|cart|metal
+toycar|Toy Car|Physics|car-side|plastic
+ballbearing|Ball Bearing|Physics|circle-multiple|metal hard
+concave|Concave Mirror|Physics|mirror|mirror glass
+convex|Convex Mirror|Physics|mirror|mirror glass
+opticalbench|Optical Bench|Physics|ruler|metal
+slab|Glass Slab|Physics|rectangle-outline|glass hard
+semicirc|Semicircular Glass Block|Physics|circle-half-full|glass hard
+grating|Diffraction Grating|Physics|blur-linear|lens glass
+polaroid|Polaroid Sheet|Physics|rectangle-outline|plastic
+filterred|Red Filter|Physics|rectangle-outline|plastic light
+filtergreen|Green Filter|Physics|rectangle-outline|plastic light
+filterblue|Blue Filter|Physics|rectangle-outline|plastic light
+microphone|Microphone|Physics|microphone|electric
+cupphone|String Telephone|Physics|phone-classic|soft
+stopwatch|Stopwatch|Equipment|timer-outline|plastic
+ruler|Ruler|Equipment|ruler|plastic
+meterscale|Meter Scale|Equipment|ruler|hard
+protractor|Protractor|Equipment|angle-acute|plastic
+vernier|Vernier Caliper|Equipment|ruler|metal
+screwgauge|Screw Gauge|Equipment|screw-flat-top|metal
+tapemeasure|Measuring Tape|Equipment|tape-measure|soft
+pipettebulb|Rubber Teat|Equipment|eyedropper|soft
+nai|Sodium Iodide|Chemicals|cube-outline|chem salt powder
+nabr|Sodium Bromide|Chemicals|cube-outline|chem salt powder
+nh4cl|Ammonium Chloride|Chemicals|cube-outline|chem salt powder
+mgso4|Epsom Salt|Chemicals|cube-outline|chem salt powder
+feso4|Iron(II) Sulphate|Chemicals|cube-outline|chem salt powder
+cucl2|Copper Chloride|Chemicals|cube-outline|chem salt powder
+mno2|Manganese Dioxide|Chemicals|cube-outline|chem powder
+kno3|Potassium Nitrate|Chemicals|cube-outline|chem salt powder
+na2so4|Sodium Sulphate|Chemicals|cube-outline|chem salt powder
+kcl|Potassium Chloride|Chemicals|cube-outline|chem salt powder
+znso4|Zinc Sulphate|Chemicals|cube-outline|chem salt powder
+also4|Aluminium Sulphate|Chemicals|cube-outline|chem salt powder
+cuco3|Copper Carbonate|Chemicals|cube-outline|chem powder
+zno|Zinc Oxide|Chemicals|cube-outline|chem powder
+mgo|Magnesium Oxide|Chemicals|cube-outline|chem powder
+plaster|Plaster of Paris|Chemicals|cube-outline|chem powder
+ironpowder|Iron Powder|Chemicals|blur|metal iron powder
+zincdust|Zinc Dust|Chemicals|blur|metal powder reactive
+copperturn|Copper Turnings|Chemicals|spiral|metal
+steelwool|Steel Wool|Chemicals|blur|metal iron soft
+graphite|Graphite Rod|Chemicals|pencil|electric hard
+methylorange|Methyl Orange|Chemicals|eyedropper|chem indicator liquid
+methylred|Methyl Red|Chemicals|eyedropper|chem indicator liquid
+btb|Bromothymol Blue|Chemicals|eyedropper|chem indicator liquid
+acetone|Acetone|Chemicals|flask-outline|chem liquid flammable
+distwater|Distilled Water|Chemicals|water|water liquid
 `;
 
 function hslToHex(h, s, l) {

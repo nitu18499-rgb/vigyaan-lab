@@ -36,6 +36,8 @@ export function ProgressProvider({ children }) {
   const [ready, setReady] = useState(false);
   const [today, setToday] = useState(PG.dayKey());
   const [flash, setFlash] = useState(null);
+  const [tourTick, setTourTick] = useState(0);
+  const replayTour = useCallback(() => setTourTick((x) => x + 1), []);
   const ref = useRef(p);
   const t = useMemo(() => makeT(p.lang), [p.lang]);
 
@@ -142,7 +144,7 @@ export function ProgressProvider({ children }) {
   const value = {
     ready, p, t, lang: p.lang, today, dailyExp, level: PG.levelInfo(p.xp), streak: PG.streakStatus(p, today), boostLeftMs: Math.max(0, p.boostUntil - Date.now()),
     completeExperiment, predict, viva, reportMade, explainLeft, consumeExplain, addExplainBonus, startBoost, restoreStreak,
-    setProfile, setLang, setReminder, joinAssignment, leaveAssignment, resultCodeFor, say, EXP_BY_ID, VALID,
+    tourTick, replayTour, setProfile, setLang, setReminder, joinAssignment, leaveAssignment, resultCodeFor, say, EXP_BY_ID, VALID,
   };
   return (
     <Ctx.Provider value={value}>

@@ -1,6 +1,6 @@
 // Pure logic for XP, levels, streaks, badges and the daily experiment (no React, so it is easy to test).
 export const XP = { EXPERIMENT: 20, DAILY: 15, PREDICT_OK: 10, VIVA_KNEW: 3, REPORT: 10, STREAK_STEP: 5, STREAK_CAP: 35 };
-export const FREE_EXPLAINS_PER_DAY = 3;
+export const FREE_EXPLAINS_PER_DAY = 5;
 export const BOOST_MS = 60 * 60 * 1000;
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -92,7 +92,7 @@ export function metrics(p, experiments) {
   const done = Object.keys(p.done);
   const by = (lab) => ({ done: experiments.filter((e) => e.lab === lab && p.done[e.id]).length, total: experiments.filter((e) => e.lab === lab).length });
   return {
-    total: done.length, elec: by('elec'), chem: by('chem'), phy: by('phy'),
+    count: experiments.length, total: done.length, elec: by('elec'), chem: by('chem'), phy: by('phy'),
     predictOk: Object.values(p.predictions).filter(Boolean).length,
     vivaKnew: Object.values(p.viva).filter(Boolean).length,
     reports: Object.keys(p.reports).length, level: levelInfo(p.xp).level,
@@ -103,7 +103,7 @@ export const BADGES = [
   { id: 'five', icon: 'numeric-5-circle', name: 'Getting Warm', desc: 'Finish 5 experiments', test: (p, m) => m.total >= 5 },
   { id: 'ten', icon: 'numeric-10-circle', name: 'Lab Regular', desc: 'Finish 10 experiments', test: (p, m) => m.total >= 10 },
   { id: 'twentyfive', icon: 'medal', name: 'Silver Scientist', desc: 'Finish 25 experiments', test: (p, m) => m.total >= 25 },
-  { id: 'all', icon: 'trophy', name: 'Completionist', desc: 'Finish all 61 experiments', test: (p, m) => m.total >= 61 },
+  { id: 'all', icon: 'trophy', name: 'Completionist', desc: 'Finish every experiment', test: (p, m) => m.total >= m.count },
   { id: 'elec', icon: 'flash', name: 'Circuit Master', desc: 'Finish every Electric Lab experiment', test: (p, m) => m.elec.done >= m.elec.total },
   { id: 'chem', icon: 'flask', name: 'Chem Wizard', desc: 'Finish every Chemistry Lab experiment', test: (p, m) => m.chem.done >= m.chem.total },
   { id: 'phy', icon: 'atom', name: 'Physics Pro', desc: 'Finish every Physics Lab experiment', test: (p, m) => m.phy.done >= m.phy.total },

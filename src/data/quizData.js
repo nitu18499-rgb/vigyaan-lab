@@ -1219,5 +1219,8 @@ export const QUIZ = {
     "A point of maximum vibration."
    ]
   ]
- }
+ },
+ "chem-32": {"q": "Silver nitrate added to sodium iodide gives a precipitate that is...", "o": ["Pale yellow", "Blue", "Black"], "a": 0, "w": "AgNO3 + NaI gives AgI (a pale-yellow solid) + NaNO3: the test for iodide ions. Hydrogen peroxide turns iodide into brown iodine, which makes starch blue-black.", "v": [["Which ion does the pale-yellow solid show?", "Iodide ions (I-)."], ["What does starch show in this test?", "Free iodine: it gives a blue-black colour."]]},
+ "chem-33": {"q": "Dissolving ammonium chloride in water makes the water...", "o": ["Colder", "Hotter", "No change"], "a": 0, "w": "Dissolving NH4Cl takes in heat from the water (an endothermic process), so the temperature falls. Instant cold packs work this way.", "v": [["Is dissolving ammonium chloride exothermic or endothermic?", "Endothermic: it takes in heat."], ["Name a use of this effect.", "Instant cold packs for sprains."]]},
+ "chem-34": {"q": "After the reaction, the manganese dioxide catalyst...", "o": ["Is not used up", "Is completely used up", "Turns into water"], "a": 0, "w": "A catalyst speeds up the reaction but is not consumed: MnO2 speeds the breakdown of 2H2O2 into 2H2O + O2.", "v": [["Name the gas given off.", "Oxygen."], ["How can you show the catalyst is not used up?", "Filter, dry and weigh it: the mass is unchanged."]]}
 };

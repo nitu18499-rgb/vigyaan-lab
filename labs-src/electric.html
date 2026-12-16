@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0B1020;font-family:sy
 <script>
 /*CORE*/
 /*ENGINE*/
-const ICON = { coin3: '🪙 3V', lemon: '🍋 Lemon', fuse: '🧯 Fuse', ldr: '☀ LDR', rheo: '🎛 Rheostat', bat15: '🔋 1.5V', bat9: '🔋 9V', res: '▭ Resistor', ledR: '🔴 LED', ledG: '🟢 LED', ledB: '🔵 LED', dio: '▶| Diode', bulb: '💡 Bulb', sw: '🎚 Switch', cap: '⏚ Capacitor', buz: '🔔 Buzzer', motor: '⚙ Motor', amm: '🅐 Ammeter', volt: '🅥 Voltmeter' };
+const ICON = { bat45: '🔋 4.5V', bat6: '🔋 6V', bat12: '🔋 12V', bat16: '🔋 16V', bat22: '🔋 22V', ledW: '⚪ LED', ledY: '🟡 LED', ledO: '🟠 LED', ledV: '🟣 UV LED', torch: '🔦 Torch bulb', lamp12: '💡 Lamp 12V', coin3: '🪙 3V', lemon: '🍋 Lemon', fuse: '🧯 Fuse', ldr: '☀ LDR', rheo: '🎛 Rheostat', bat15: '🔋 1.5V', bat9: '🔋 9V', res: '▭ Resistor', ledR: '🔴 LED', ledG: '🟢 LED', ledB: '🔵 LED', dio: '▶| Diode', bulb: '💡 Bulb', sw: '🎚 Switch', cap: '⏚ Capacitor', buz: '🔔 Buzzer', motor: '⚙ Motor', amm: '🅐 Ammeter', volt: '🅥 Voltmeter' };
 let task = null, comps = [], wires = [], sel = null, tool = 'move', pend = null, nid = 1, time = 0, res = { comp: {}, iout: {}, volt: {} };
 const $ = (id) => document.getElementById(id);
 const WCOL = [[230, 60, 60], [60, 120, 240], [60, 190, 90], [240, 160, 40], [170, 90, 220]];
@@ -150,8 +150,8 @@ function drawComp(c) {
       lead(c, -1.2, -0.9); lead(c, 0.9, 1.2);
       if (c.type === 'coin3') { cylX(-0.3, 0.6, 0, 0.6, 0.6, [190, 192, 205], 22); cylX(0.3, 0.6, 0, 0.06, 0.45, [225, 200, 120], 20); text3(0, 1.45, 0, '3V', 0.3); }
       else if (c.type === 'lemon') { sphere(0, 0.7, 0, 0.78, [250, 222, 50]); line3([tp(-0.3, 1.05, 0.1), tp(-0.3, 0.2, 0.1)], 0.07, [170, 175, 190]); line3([tp(0.3, 1.05, 0.1), tp(0.3, 0.2, 0.1)], 0.07, [220, 140, 80]); text3(0, 1.65, 0, 'Lemon 0.9V', 0.24); }
-      else if (c.type === 'bat9') { box(0, 0.45, 0, 1.8, 0.9, 0.9, [28, 28, 34]); box(0, 0.92, 0, 1.8, 0.05, 0.9, [60, 170, 230]); text3(0, 1.08, 0, '9V', 0.3); }
-      else { cylX(-0.9, 0.5, 0, 1.7, 0.42, [40, 95, 210], 16); cylX(0.8, 0.5, 0, 0.18, 0.2, [225, 200, 120], 12); cylX(-0.9, 0.5, 0, 0.1, 0.42, [190, 190, 200], 16); text3(0, 0.98, 0, '1.5V', 0.28); }
+      else if (t.box) { const sc = { 9: [60, 170, 230], 12: [255, 170, 50], 16: [225, 75, 95], 22: [175, 95, 235] }[t.V] || [60, 170, 230]; box(0, 0.45, 0, 1.8, 0.9, 0.9, [28, 28, 34]); box(0, 0.92, 0, 1.8, 0.05, 0.9, sc); text3(0, 1.08, 0, t.V + 'V', 0.3); }
+      else { const bc = { 1.5: [40, 95, 210], 4.5: [210, 120, 40], 6: [150, 80, 205] }[t.V] || [40, 95, 210]; cylX(-0.9, 0.5, 0, 1.7, 0.42, bc, 16); cylX(0.8, 0.5, 0, 0.18, 0.2, [225, 200, 120], 12); cylX(-0.9, 0.5, 0, 0.1, 0.42, [190, 190, 200], 16); text3(0, 0.98, 0, t.V + 'V', 0.28); }
       text3(1.05, 0.75, 0, '+', 0.36, [255, 120, 120]); text3(-1.05, 0.75, 0, '−', 0.36, [150, 190, 255]);
       break;
     }
@@ -184,7 +184,7 @@ function drawComp(c) {
       break;
     }
     case 'bulb': {
-      const pw = I * I * 15, br = burnt ? 0 : Math.min(1, pw / 2);
+      const pw = I * I * t.R, br = burnt ? 0 : Math.min(1, pw / (t.maxP * 0.5));
       lead(c, -1.2, -0.3); lead(c, 0.3, 1.2);
       cylY(0, 0.1, 0, 0.5, 0.34, [150, 150, 160], 12);
       sphere(0, 0.95, 0, 0.62, burnt ? [90, 90, 90] : [255, 250, 225], burnt ? 0.5 : 0.35 + 0.4 * br);
@@ -294,7 +294,7 @@ function step(dt) {
     const t = TYPES[c.type], r = res.comp[c.id] || { i: 0 };
     if (!c.burned && t.kind === 'led' && Math.abs(r.i) > 0.04) { c.burned = true; say('💥 ' + t.name + ' burned! Too much current. Use a resistor in series.', true); }
     if (!c.burned && t.kind === 'fuse' && Math.abs(r.i) > 0.5) { c.burned = true; say('💥 Fuse blown! It protected the circuit from too much current.', true); }
-    if (!c.burned && t.kind === 'bulb' && r.i * r.i * 15 > 4) { c.burned = true; say('💥 Bulb burned! Voltage was too high for it.', true); }
+    if (!c.burned && t.kind === 'bulb' && r.i * r.i * t.R > t.maxP) { c.burned = true; say('💥 Bulb burned! Voltage was too high for it.', true); }
     if (t.kind === 'load' && c.type === 'motor') c.spin += Math.min(30, Math.abs(r.i) * 60) * dt * 6;
     c.I = r.i;
   });

@@ -6,6 +6,7 @@ import { useProgress } from '../context/ProgressContext';
 import { useAds } from '../ads/AdProvider';
 import { CLASS_PACKS, EXPERIMENTS, LABS, packExperiments } from '../data/experiments';
 import { KITS } from '../data/kits';
+import { HOME_LABS } from '../data/homeLabs';
 import { BADGES } from '../utils/progress';
 import { makeAssignment, parseResult } from '../utils/codes';
 import { CONFIG } from '../config';
@@ -257,6 +258,9 @@ export default function ProgressScreen({ navigation }) {
           <Pressable style={styles.pill} onPress={() => P.setReminder({ hour: (p.reminder.hour + 1) % 24 })}><Text style={styles.pillText}>+</Text></Pressable>
         </View>
       </Section>
+      <Section title={t('tour_replay')}>
+        <Pressable style={styles.pill} onPress={P.replayTour}><Text style={styles.pillText}>{t('tour_replay')}</Text></Pressable>
+      </Section>
       <Section title={t('set_profile')}>
         {[['name', 'f_name'], ['cls', 'f_class'], ['roll', 'f_roll'], ['school', 'f_school']].map(([k, label]) => (
           <TextInput key={k} style={[styles.input, { marginBottom: 8 }]} value={p.profile[k]} onChangeText={(v) => P.setProfile({ [k]: v })} placeholder={t(label)} placeholderTextColor={colors.muted} />
@@ -265,24 +269,41 @@ export default function ProgressScreen({ navigation }) {
     </>
   );
 
-  const KitsPage = () => (
-    <>
-      <Text style={styles.hint}>{t('kits_hint')}</Text>
-      {KITS.map((k) => (
-        <View key={k.id} style={styles.assign}>
-          <View style={styles.row}><AppIcon name={k.icon} size={24} color={colors.primary} /><Text style={[styles.expName, { marginLeft: 10, flex: 1 }]}>{k.title}</Text></View>
-          <Text style={styles.dailyGoal}>{k.desc}</Text>
-          {k.url ? <Pressable style={styles.pill} onPress={() => Linking.openURL(k.url).catch(() => {})}><Text style={styles.pillText}>{t('kits_buy')}</Text></Pressable> : <Text style={styles.expSub}>{t('kits_soon')}</Text>}
-        </View>
-      ))}
-      <Text style={styles.small}>{CONFIG.affiliateNote}</Text>
-      <Section title={t('kits_schools')}>
-        <Text style={styles.dailyGoal}>{t('kits_schools_txt')}</Text>
-        {CONFIG.schoolEmail ? <Pressable style={styles.startBtn} onPress={() => Linking.openURL(`mailto:${CONFIG.schoolEmail}`).catch(() => {})}><Text style={styles.startText}>{t('kits_contact')}</Text></Pressable> : null}
-      </Section>
-      <Pressable style={styles.startBtn} onPress={() => Share.share({ message: CONFIG.playLink ? `${t('share_app')} ${CONFIG.playLink}` : t('share_app') }).catch(() => {})}><Text style={styles.startText}>{t('kits_share')}</Text></Pressable>
-    </>
-  );
+  const KitsPage = () => {
+    const shop = KITS.filter((k) => k.url);
+    return (
+      <>
+        <Text style={styles.hint}>{t('home_safe')}</Text>
+        <Section title={t('home_title')}>
+          {HOME_LABS.map((h) => (
+            <View key={h.id} style={styles.assign}>
+              <View style={styles.row}><AppIcon name="beaker-outline" size={22} color={colors.primary} /><Text style={[styles.expName, { marginLeft: 10, flex: 1 }]}>{h.title}</Text><Text style={styles.expSub}>{h.time}</Text></View>
+              <Text style={styles.dailyGoal}><Text style={{ fontWeight: '800' }}>{t('home_mat')}: </Text>{h.mat.join(', ')}</Text>
+              {h.steps.map((s, i) => <Text key={i} style={styles.homeStep}>{i + 1}. {s}</Text>)}
+              <Text style={styles.doneTxt}>{t('home_look')}: {h.look}</Text>
+            </View>
+          ))}
+        </Section>
+        {shop.length ? (
+          <Section title={t('kits_hint')}>
+            {shop.map((k) => (
+              <View key={k.id} style={styles.assign}>
+                <View style={styles.row}><AppIcon name={k.icon} size={24} color={colors.primary} /><Text style={[styles.expName, { marginLeft: 10, flex: 1 }]}>{k.title}</Text></View>
+                <Text style={styles.dailyGoal}>{k.desc}</Text>
+                <Pressable style={styles.pill} onPress={() => Linking.openURL(k.url).catch(() => {})}><Text style={styles.pillText}>{t('kits_buy')}</Text></Pressable>
+              </View>
+            ))}
+            <Text style={styles.small}>{CONFIG.affiliateNote}</Text>
+          </Section>
+        ) : null}
+        <Section title={t('kits_schools')}>
+          <Text style={styles.dailyGoal}>{t('kits_schools_txt')}</Text>
+          {CONFIG.schoolEmail ? <Pressable style={styles.startBtn} onPress={() => Linking.openURL(`mailto:${CONFIG.schoolEmail}`).catch(() => {})}><Text style={styles.startText}>{t('kits_contact')}</Text></Pressable> : null}
+        </Section>
+        <Pressable style={styles.startBtn} onPress={() => Share.share({ message: CONFIG.playLink ? `${t('share_app')} ${CONFIG.playLink}` : t('share_app') }).catch(() => {})}><Text style={styles.startText}>{t('kits_share')}</Text></Pressable>
+      </>
+    );
+  };
 
   // plain render functions (no hooks) are called, not mounted, so inputs keep focus while the context updates
   const render = { home: Home, map: MapPage, packs: PacksPage, badges: BadgesPage, settings: SettingsPage, kits: KitsPage }[page];
@@ -304,6 +325,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
   h2: { color: colors.text, fontSize: 16, fontWeight: '800', marginBottom: 8 },
   hint: { color: colors.muted, fontSize: 13, marginBottom: 10, lineHeight: 19 },
+  homeStep: { color: colors.text, fontSize: 13.5, lineHeight: 20, marginBottom: 2 },
   small: { color: colors.muted, fontSize: 11.5, marginVertical: 8 },
   err: { color: colors.danger, marginTop: 8 },
   levelCard: { backgroundColor: colors.surface2, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.border, marginBottom: 12, ...shadow },

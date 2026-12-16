@@ -676,6 +676,40 @@ export const EXPERIMENTS = [
    11,
    12
   ]
+ },
+ {
+  "id": "chem-32",
+  "lab": "chem",
+  "index": 32,
+  "name": "Iodide tests (NaI)",
+  "goal": "Add AgNO₃ to the first beaker (pale-yellow AgI). In the second add H₂O₂ (brown iodine), then Starch (blue-black).",
+  "classes": [
+   11,
+   12
+  ]
+ },
+ {
+  "id": "chem-33",
+  "lab": "chem",
+  "index": 33,
+  "name": "Cold pack: ammonium chloride",
+  "goal": "Add Ammonium chloride to the water and watch the temperature fall: dissolving can absorb heat.",
+  "classes": [
+   9,
+   10
+  ]
+ },
+ {
+  "id": "chem-34",
+  "lab": "chem",
+  "index": 34,
+  "name": "Oxygen from a MnO₂ catalyst",
+  "goal": "Add Manganese dioxide to hydrogen peroxide: oxygen foam forms but the MnO₂ is not used up.",
+  "classes": [
+   9,
+   10,
+   11
+  ]
  }
 ];
 export const EXP_BY_ID = EXPERIMENTS.reduce((a, e) => { a[e.id] = e; return a; }, {});

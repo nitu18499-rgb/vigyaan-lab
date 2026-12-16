@@ -358,17 +358,17 @@ EXPS.push({
 EXPS.push({
   icon: '🧲', name: 'Magnetic field (iron filings)', cat: 'Magnetism', auto: true, noMirror: true, drag: true, cam: { yaw: 0, pitch: 1.0, dist: 1.5, ty: 0 },
   d: 'Iron filings show the field lines: they leave N and enter S. Drag the magnet. 2nd magnet: 1 = attract, 2 = repel.',
-  params: [{ k: 'rot', l: 'Magnet rotation', min: 0, max: 355, v: 0, s: 5, u: '°', live: 1 }, { k: 'two', l: '2nd magnet (0/1/2)', min: 0, max: 2, v: 0, s: 1, u: '', live: 1 }],
+  params: [{ k: 'size', l: 'Magnet size (1 small - 3 big)', min: 1, max: 3, v: 2, s: 1, u: '', live: 1 }, { k: 'rot', l: 'Magnet rotation', min: 0, max: 355, v: 0, s: 5, u: '°', live: 1 }, { k: 'two', l: '2nd magnet (0/1/2)', min: 0, max: 2, v: 0, s: 1, u: '', live: 1 }],
   init() { this.mx = -1; this.mz = 0; },
   step() { },
-  mags() { const m = [{ x: this.mx, z: this.mz, a: R(Q.rot) }]; if (Q.two) m.push({ x: this.mx + 6.5, z: this.mz, a: R(Q.rot) + (Q.two === 1 ? Math.PI : 0) }); return m; },
-  field(px, pz) { let bx = 0, bz = 0; this.mags().forEach((m) => { const f = PHY.dipole(px, pz, m.x, m.z, m.a); const r = Math.hypot(px - m.x, pz - m.z); if (r > 1.0) { bx += f[0]; bz += f[1]; } }); return [bx, bz]; },
+  mags() { const k = [0.6, 1, 1.5][Math.round(Q.size) - 1] || 1, m = [{ x: this.mx, z: this.mz, a: R(Q.rot), k }]; if (Q.two) m.push({ x: this.mx + 6.5, z: this.mz, a: R(Q.rot) + (Q.two === 1 ? Math.PI : 0), k }); return m; },
+  field(px, pz) { let bx = 0, bz = 0; this.mags().forEach((m) => { const f = PHY.dipole(px, pz, m.x, m.z, m.a); const r = Math.hypot(px - m.x, pz - m.z); if (r > 1.0) { bx += f[0] * m.k * m.k * m.k; bz += f[1] * m.k * m.k * m.k; } }); return [bx, bz]; },
   down(x, y) { const g = unproject(x, y, 0.3); if (!g) return false; return Math.hypot(g[0] - this.mx, g[2] - this.mz) < 2.6; },
   move(x, y) { const g = unproject(x, y, 0.3); if (!g) return; this.mx = clamp(g[0], -7, 7); this.mz = clamp(g[2], -3.6, 3.6); },
   draw() {
     DB = 998; box(0, -0.05, 0, 20, 0.1, 11, [238, 236, 224]); DB = 0;
     for (let ix = -9; ix <= 9; ix++) for (let iz = -5; iz <= 5; iz += 1) { const px = ix * 1.0, pz = iz * 0.95, b = this.field(px, pz), mg = Math.hypot(b[0], b[1]); if (mg < 1e-9) continue; const ux = b[0] / mg, uz = b[1] / mg, s = clamp(Math.log10(1 + mg * 60) / 1.4, 0, 1); line3([[px - ux * 0.3, 0.07, pz - uz * 0.3], [px + ux * 0.3, 0.07, pz + uz * 0.3]], 0.05, [50, 55, 70], 0.2 + 0.7 * s); }
-    this.mags().forEach((m, k) => { const c = Math.cos(m.a), s = Math.sin(m.a); withTF((lx, ly, lz) => [m.x + lx * c - lz * s, ly + 0.45, m.z + lx * s + lz * c], () => { box(0.85, 0, 0, 1.7, 0.8, 1.0, [225, 50, 60]); box(-0.85, 0, 0, 1.7, 0.8, 1.0, [60, 100, 235]); }); text3(m.x + c * 1.1, 1.1, m.z + s * 1.1, 'N', 0.5, [255, 255, 255]); text3(m.x - c * 1.1, 1.1, m.z - s * 1.1, 'S', 0.5, [255, 255, 255]); });
+    this.mags().forEach((m, k) => { const c = Math.cos(m.a), s = Math.sin(m.a); withTF((lx, ly, lz) => [m.x + lx * c - lz * s, ly + 0.45, m.z + lx * s + lz * c], () => { box(0.85 * m.k, 0, 0, 1.7 * m.k, 0.8 * m.k, 1.0 * m.k, [225, 50, 60]); box(-0.85 * m.k, 0, 0, 1.7 * m.k, 0.8 * m.k, 1.0 * m.k, [60, 100, 235]); }); text3(m.x + c * 1.1 * m.k, 1.1, m.z + s * 1.1 * m.k, 'N', 0.5, [255, 255, 255]); text3(m.x - c * 1.1 * m.k, 1.1, m.z - s * 1.1 * m.k, 'S', 0.5, [255, 255, 255]); });
     const cb = this.field(6.5, -3.6), cl = Math.hypot(cb[0], cb[1]) || 1, cx = cb[0] / cl, cz = cb[1] / cl; cylY(6.5, 0.05, -3.6, 0.18, 0.9, [235, 235, 240], 28); line3([[6.5, 0.3, -3.6], [6.5 + cx * 0.75, 0.3, -3.6 + cz * 0.75]], 0.12, [230, 50, 60]); line3([[6.5, 0.3, -3.6], [6.5 - cx * 0.75, 0.3, -3.6 - cz * 0.75]], 0.12, [60, 100, 235]); text3(6.5, 0.9, -4.8, 'compass', 0.3, [60, 60, 80]);
   },
   read() { return [['Rule', 'field lines: N → S outside'], ['Like poles', 'repel'], ['Unlike poles', 'attract'], ['Tip', 'drag the magnet']]; },

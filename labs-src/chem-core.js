@@ -37,6 +37,14 @@ const SPECIES = {
   alum:    { name: 'Alum (phitkari)', f: 'KAl(SO₄)₂', kind: 'sol', col: [240, 245, 250] },
   kmno4c:  { name: 'KMnO₄ crystal', f: 'KMnO₄', kind: 'sol', col: [120, 10, 150] },
   egg:     { name: 'Egg', f: 'egg', kind: 'sol', col: [245, 240, 225] },
+  nai:     { name: 'Sodium iodide', f: 'NaI', kind: 'liq', col: [215, 230, 245], a: 0.28 },
+  nabr:    { name: 'Sodium bromide', f: 'NaBr', kind: 'liq', col: [215, 230, 245], a: 0.28 },
+  feso4:   { name: 'Iron(II) sulphate', f: 'FeSO₄', kind: 'liq', col: [150, 205, 150], a: 0.55 },
+  cucl2:   { name: 'Copper chloride', f: 'CuCl₂', kind: 'liq', col: [60, 175, 150], a: 0.7 },
+  nh4cl:   { name: 'Ammonium chloride', f: 'NH₄Cl', kind: 'sol', col: [245, 245, 248] },
+  mgso4:   { name: 'Epsom salt', f: 'MgSO₄', kind: 'sol', col: [245, 245, 250] },
+  mno2:    { name: 'Manganese dioxide', f: 'MnO₂', kind: 'sol', col: [45, 40, 40] },
+  citric:  { name: 'Citric acid', f: 'C₆H₈O₇', kind: 'sol', acid: 0.4, col: [250, 250, 240] },
   soda:    { name: 'Baking soda', f: 'NaHCO₃', kind: 'sol', base: 0.3, carb: 1, col: [240, 240, 245] },
   chalk:   { name: 'Chalk', f: 'CaCO₃', kind: 'sol', carb: 1, col: [235, 235, 225] },
   zinc:    { name: 'Zinc granules', f: 'Zn', kind: 'sol', metal: 1, col: [165, 175, 190] },
@@ -65,8 +73,15 @@ const RX = [
   { id: 'kih2o2', need: ['ki', 'h2o2'], color: [150, 80, 20], a: 0.8, bub: 1, msg: 'Brown iodine forms: 2KI + H₂O₂ → I₂ + 2KOH. Add starch for a blue-black colour.' },
   { id: 'benedict', need: ['benedict', 'glucose'], heat: 70, ppt: [205, 75, 25], color: [200, 120, 50], a: 0.85, rate: 0.15, msg: 'Brick-red precipitate on heating: a reducing sugar is present (Benedict’s test).' },
   { id: 'biuret', need: ['biuret', 'eggwhite'], color: [135, 55, 190], a: 0.9, msg: 'Violet colour: protein is present (Biuret test).' },
+  { id: 'agi', need: ['agno3', 'nai'], ppt: [245, 235, 150], msg: 'Pale-yellow silver iodide precipitate: AgNO₃ + NaI → AgI↓ + NaNO₃ (iodide test)' },
+  { id: 'agbr', need: ['agno3', 'nabr'], ppt: [245, 240, 205], msg: 'Cream silver bromide precipitate: AgNO₃ + NaBr → AgBr↓ + NaNO₃ (bromide test)' },
+  { id: 'pbnai', need: ['pbno3', 'nai'], ppt: [250, 205, 30], msg: 'Golden-yellow PbI₂ again: Pb(NO₃)₂ + 2NaI → PbI₂↓ + 2NaNO₃' },
+  { id: 'naih2o2', need: ['nai', 'h2o2'], color: [150, 80, 20], a: 0.8, bub: 1, msg: 'Brown iodine forms: 2NaI + H₂O₂ → I₂ + 2NaOH. Add starch for a blue-black colour.' },
+  { id: 'mgoh', need: ['mgso4', 'naoh'], ppt: [245, 245, 250], msg: 'White Mg(OH)₂ precipitate: MgSO₄ + 2NaOH → Mg(OH)₂↓ + Na₂SO₄' },
+  { id: 'feso4mn', need: ['feso4', 'kmno4'], color: [215, 215, 190], a: 0.35, msg: 'The purple permanganate is decolourised by Fe²⁺ (it gets reduced).' },
 ];
 const amt = (c, k) => c.c[k] || 0;
+const iodineOn = (c) => amt(c, 'iodine') > 0.05 || (c.rx2.kih2o2 || 0) > 0.5 || (c.rx2.naih2o2 || 0) > 0.5;
 function volume(c) { let v = 0; for (const k in c.c) v += SPECIES[k].kind === 'liq' ? c.c[k] : c.c[k] * 0.4; return v; }
 function add(c, k, a) {
   const room = c.cap - volume(c), sp = SPECIES[k];
@@ -127,17 +142,18 @@ function step(c, dt) {
     c.c.h2o2 = Math.max(0, c.c.h2o2 - dt * 0.1);
     note('mno4', 'Purple KMnO₄ fades while O₂ bubbles: H₂O₂ reduces permanganate.');
   }
-  if (amt(c, 'h2o2') > 0.1 && amt(c, 'yeast') > 0.02) {
+  if (amt(c, 'h2o2') > 0.1 && (amt(c, 'yeast') > 0.02 || amt(c, 'mno2') > 0.02)) {
     rx.cat = Math.min(1, rx.cat + dt * 0.2); fx.bub = Math.max(fx.bub, 3);
     c.foam = rx.cat * Math.min(1, amt(c, 'h2o2') / 8); c.temp = Math.min(55, c.temp + dt * 0.8);
     c.c.h2o2 = Math.max(0, c.c.h2o2 - dt * 0.4);
-    note('cat', 'Foam! Yeast enzyme (catalase): 2H₂O₂ → 2H₂O + O₂↑');
+    note('cat', 'Foam! A catalyst (yeast enzyme or MnO₂) breaks 2H₂O₂ → 2H₂O + O₂↑. The catalyst is not used up.');
   } else c.foam = Math.max(0, c.foam - dt * 0.2);
-  if (amt(c, 'iodine') > 0.05 && amt(c, 'starch') > 0.05) note('is', 'Blue-black colour: the iodine–starch test is POSITIVE (starch present).');
+  if (iodineOn(c) && amt(c, 'starch') > 0.05) note('is', 'Blue-black colour: the iodine–starch test is POSITIVE (starch present).');
   if (amt(c, 'limewater') > 0.2 && rx.co2 > 0.3) {
     rx.milk = Math.min(1, rx.milk + dt * 0.3);
     note('milk', 'Lime water turns milky: CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O (the test for CO₂).');
   }
+  if (amt(c, 'nh4cl') > 0.3 && amt(c, 'water') > 5 && !c.heating) { c.temp = Math.max(3, c.temp - dt * 0.6); note('cold', 'It gets cold! Dissolving ammonium chloride absorbs heat (endothermic), like an instant cold pack.'); }
   if (amt(c, 'water') > 0 && (amt(c, 'salt') > 0 || amt(c, 'sugar') > 0)) note('diss', 'The solid dissolves in water and makes a solution.');
   RX.forEach((r) => {
     const ok = r.need.every((k) => amt(c, k) > (SPECIES[k].kind === 'sol' ? 0.02 : 0.1)) && (!r.heat || c.temp >= r.heat);
@@ -220,10 +236,10 @@ function view(c) {
   }
   let col = w > 0 ? [r / w, g / w, b / w] : [200, 220, 240], al = w > 0 ? a / w : 0;
   if (indCol && w > 0) { const t = Math.min(0.92, Math.max(0.55, indAmt / w * 9)); col = lerpC(col, indCol, t); al = Math.max(al, 0.55); }
-  if (amt(c, 'iodine') > 0.05 && amt(c, 'starch') > 0.05) { col = [25, 12, 60]; al = 0.92; }
+  if (iodineOn(c) && amt(c, 'starch') > 0.05) { col = [25, 12, 60]; al = 0.92; }
   if (rx.milk > 0) { col = lerpC(col, [238, 242, 246], rx.milk * 0.9); al = lerp(al, 0.9, rx.milk); }
   const ppts = [];
-  RX.forEach((q) => { const p = c.rx2[q.id] || 0; if (p <= 0.01) return; if (q.color) { col = lerpC(col, q.color, p); al = lerp(al, q.a || 0.8, p); } if (q.ppt) ppts.push({ col: q.ppt, h: p }); });
+  RX.forEach((q) => { const p = c.rx2[q.id] || 0; if (p <= 0.01) return; if (q.color && !((q.id === 'kih2o2' || q.id === 'naih2o2') && amt(c, 'starch') > 0.05)) { col = lerpC(col, q.color, p); al = lerp(al, q.a || 0.8, p); } if (q.ppt) ppts.push({ col: q.ppt, h: p }); });
   if (c.diff > 0 && amt(c, 'kmno4c') > 0) { col = lerpC(col, [150, 25, 175], c.diff * 0.9); al = Math.max(al, 0.15 + 0.7 * c.diff); }
   if (rx.cuoh > 0.02) ppts.push({ col: [90, 150, 235], h: rx.cuoh }); if (rx.milk > 0.3) ppts.push({ col: [240, 240, 245], h: rx.milk * 0.4 });
   let liq = 0; for (const k in c.c) if (SPECIES[k].kind === 'liq') liq += c.c[k];

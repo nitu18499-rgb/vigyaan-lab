@@ -29,7 +29,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0B1020;font-family:sy
 /*CHEMCORE*/
 /*ENGINE*/
 const $ = (id) => document.getElementById(id);
-const LABELS = { water: 'Water', hcl: 'HCl', vinegar: 'Vinegar', naoh: 'NaOH', ammonia: 'Ammonia', limewater: 'Lime water', cuso4: 'CuSO₄', kmno4: 'KMnO₄', h2o2: 'H₂O₂', iodine: 'Iodine', starch: 'Starch', litmus: 'Litmus', phenol: 'Phenolphthalein', uind: 'Univ. indicator', turmeric: 'Turmeric', cabbage: 'Red cabbage', ethanol: 'Ethanol', soda: 'Baking soda', chalk: 'Chalk', zinc: 'Zinc', mg: 'Magnesium', iron: 'Iron nail', yeast: 'Yeast', salt: 'Salt', sugar: 'Sugar', h2so4: 'H₂SO₄', brine: 'Salt solution', agno3: 'AgNO₃', bacl2: 'BaCl₂', pbno3: 'Pb(NO₃)₂', ki: 'KI', fecl3: 'FeCl₃', kscn: 'KSCN', na2co3: 'Na₂CO₃', cacl2: 'CaCl₂', na2s2o3: 'Hypo (thiosulphate)', benedict: 'Benedict', biuret: 'Biuret', eggwhite: 'Egg white', glucose: 'Glucose', honey: 'Honey', oil: 'Oil', alum: 'Alum', kmno4c: 'KMnO₄ crystal', egg: 'Egg' };
+const LABELS = { water: 'Water', hcl: 'HCl', vinegar: 'Vinegar', naoh: 'NaOH', ammonia: 'Ammonia', limewater: 'Lime water', cuso4: 'CuSO₄', kmno4: 'KMnO₄', h2o2: 'H₂O₂', iodine: 'Iodine', starch: 'Starch', litmus: 'Litmus', phenol: 'Phenolphthalein', uind: 'Univ. indicator', turmeric: 'Turmeric', cabbage: 'Red cabbage', ethanol: 'Ethanol', soda: 'Baking soda', chalk: 'Chalk', zinc: 'Zinc', mg: 'Magnesium', iron: 'Iron nail', yeast: 'Yeast', salt: 'Salt', sugar: 'Sugar', h2so4: 'H₂SO₄', nai: 'NaI', nabr: 'NaBr', feso4: 'FeSO₄', cucl2: 'CuCl₂', nh4cl: 'NH₄Cl', mno2: 'MnO₂', citric: 'Citric acid', mgso4: 'Epsom salt', brine: 'Salt solution', agno3: 'AgNO₃', bacl2: 'BaCl₂', pbno3: 'Pb(NO₃)₂', ki: 'KI', fecl3: 'FeCl₃', kscn: 'KSCN', na2co3: 'Na₂CO₃', cacl2: 'CaCl₂', na2s2o3: 'Hypo (thiosulphate)', benedict: 'Benedict', biuret: 'Biuret', eggwhite: 'Egg white', glucose: 'Glucose', honey: 'Honey', oil: 'Oil', alum: 'Alum', kmno4c: 'KMnO₄ crystal', egg: 'Egg' };
 let task = null, cons = [], sel = null, chem = null, nid = 1, time = 0, pours = [], di = 1, srcId = null, lastObs = '';
 const DOSES = [5, 10, 25];
 const rgbs = (c) => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
@@ -267,6 +267,9 @@ const EXPS = [
   { t: 'Turmeric and a base', d: 'Add NaOH: yellow turmeric turns red-brown.', s: [B({ water: 20, turmeric: 3 })] },
   { t: 'Dissolving', d: 'Add Salt to one beaker and Sugar to the other. Both dissolve.', s: [B({ water: 50 }), B({ water: 50 })] },
   { t: 'Neutralisation gives heat', d: 'Select the NaOH beaker, press ↪ Pour into, tap the HCl beaker: the temperature rises.', s: [B({ hcl: 20 }), B({ naoh: 20 })] },
+  { t: 'Iodide tests (NaI)', d: 'Add AgNO₃ to the first beaker (pale-yellow AgI). In the second add H₂O₂ (brown iodine), then Starch (blue-black).', s: [B({ nai: 10 }), B({ nai: 10 })] },
+  { t: 'Cold pack: ammonium chloride', d: 'Add Ammonium chloride to the water and watch the temperature fall: dissolving can absorb heat.', s: [B({ water: 80 })] },
+  { t: 'Oxygen from a MnO₂ catalyst', d: 'Add Manganese dioxide to hydrogen peroxide: oxygen foam forms but the MnO₂ is not used up.', s: [B({ h2o2: 30 })] },
 ];
 function loadExp(e) {
   cons = []; nid = 1; pours = []; srcId = null; chem = null; task = e; lastObs = '';

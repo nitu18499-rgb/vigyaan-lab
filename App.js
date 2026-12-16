@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -17,9 +17,11 @@ import AIChatScreen from './src/screens/AIChatScreen';
 import StoreScreen from './src/screens/StoreScreen';
 import LabScreen from './src/screens/LabScreen';
 import ProgressScreen from './src/screens/ProgressScreen';
+import Onboarding from './src/components/Onboarding';
 import { colors } from './src/theme';
 
 const Tab = createBottomTabNavigator();
+const navRef = createNavigationContainerRef();
 
 const navTheme = {
   ...DarkTheme,
@@ -89,9 +91,10 @@ export default function App() {
           <ProgressProvider>
             <TTSProvider>
               <AdProvider>
-                <NavigationContainer theme={navTheme}>
+                <NavigationContainer ref={navRef} theme={navTheme}>
                   <StatusBar style="light" />
                   <Tabs />
+                  <Onboarding navRef={navRef} />
                 </NavigationContainer>
               </AdProvider>
             </TTSProvider>

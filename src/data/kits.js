@@ -1,5 +1,5 @@
 // Science kits shown in Progress > "Kits & schools".
-// Put your own affiliate / shop link in `url`. Items with an empty url show "Coming soon" (nothing is broken).
+// Put your own affiliate / shop link in `url`. Items with an empty url are simply hidden (nothing is broken).
 export const KITS = [
   { id: 'elec', icon: 'chip', title: 'Basic electronics kit', desc: 'Breadboard, LEDs, resistors, battery clip. Build the Electric Lab circuits for real.', url: '' },
   { id: 'chem', icon: 'flask-outline', title: 'Safe home chemistry set', desc: 'Indicators, test tubes and a teacher-guided guide for classroom practicals.', url: '' },

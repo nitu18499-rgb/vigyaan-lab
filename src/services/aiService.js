@@ -30,43 +30,36 @@ FORMAT: Plain text. Put code, tables or formulas inside triple backticks. Do not
 /**
  * history: [{ role: 'user' | 'ai', text: string }]
  * inventorySummary: string describing the lab inventory (can be empty)
+ * Fast path: short prompt, short history, one quick retry through a second free route.
  */
-export async function askAI(history, inventorySummary = '') {
-  const messages = [
-    {
-      role: 'system',
-      content: inventorySummary
-        ? `${SYSTEM_PROMPT}\n\nStudent's current virtual lab inventory: ${inventorySummary}`
-        : SYSTEM_PROMPT,
-    },
-    ...history.slice(-12).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })),
-  ];
-
+const FAST_RULE = '\n\nSPEED RULE: keep answers under 120 words unless the student asks for more detail. Start with the answer. No long introductions.';
+async function withTimeout(url, options, ms) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
+  const timer = setTimeout(() => controller.abort(), ms);
+  try { return await fetch(url, { ...options, signal: controller.signal }); } finally { clearTimeout(timer); }
+}
+export async function askAI(history, inventorySummary = '') {
+  const system = (inventorySummary ? `${SYSTEM_PROMPT}\n\nStudent's current virtual lab inventory: ${inventorySummary}` : SYSTEM_PROMPT) + FAST_RULE;
+  const recent = history.slice(-6).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
+  // 1) normal chat route
   try {
-    const res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'openai', messages, temperature: 0.7 }),
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`Server error ${res.status}`);
-    const raw = await res.text();
-    let reply = raw;
-    try {
-      const json = JSON.parse(raw);
-      reply = json?.choices?.[0]?.message?.content ?? raw;
-    } catch (e) {
-      // plain-text response; use as is
+    const res = await withTimeout(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: system }, ...recent], temperature: 0.6, max_tokens: 450 }) }, 14000);
+    if (res.ok) {
+      const raw = await res.text();
+      let reply = raw;
+      try { const json = JSON.parse(raw); reply = (json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || raw; } catch (e) { /* plain text */ }
+      reply = String(reply || '').trim();
+      if (reply) return reply;
     }
-    reply = String(reply || '').trim();
-    if (!reply) throw new Error('Empty reply');
-    return reply;
-  } finally {
-    clearTimeout(timer);
-  }
+  } catch (e) { /* try the second route */ }
+  // 2) simple text route (often faster when the first one is busy)
+  const last = recent.length ? recent[recent.length - 1].content : '';
+  const url = `https://text.pollinations.ai/${encodeURIComponent(last.slice(0, 900))}?system=${encodeURIComponent(system.slice(0, 1500))}`;
+  const res2 = await withTimeout(url, { method: 'GET' }, 14000);
+  if (!res2.ok) throw new Error(`Server error ${res2.status}`);
+  const text = String(await res2.text()).trim();
+  if (!text) throw new Error('Empty reply');
+  return text;
 }
 
 // Offline helper so the chat is never dead when internet/AI server is unavailable.

@@ -107,7 +107,7 @@ function ExplainSheet({ session, getLines, onClose }) {
     setTick((x) => x + 1);
     setLoading(true);
     const did = getLines().slice(-8).join(' | ');
-    const prompt = `Explain this experiment result to a school student in ${lang === 'hi' ? 'simple Hindi (Devanagari)' : 'simple English with a few Hinglish words'}. Experiment: ${session.name}. Goal: ${session.goal}. What the student did and saw: ${did || 'just opened it'}. Maximum 120 words. Give one real-life example and one safety tip.`;
+    const prompt = `You are a friendly science teacher. Explain this experiment result to a school student in ${lang === 'hi' ? 'simple Hindi (Devanagari script, keep science words in English)' : 'simple English with a few Hinglish words'}. Experiment: ${session.name}. Goal: ${session.goal}. What the student did and saw: ${did || 'just opened it'}. Use exactly these five short parts, each starting on a new line with its label: 1) What happened: one or two sentences. 2) Why it happens: the science, step by step, in plain words. 3) Everyday example: one real-life example from India. 4) Safety tip: one line. 5) Try next: one new thing to test in the lab. Maximum 170 words in total.`;
     let reply;
     try { reply = await askAI([{ role: 'user', text: prompt }], ''); } catch (e) { reply = `${t('ex_offline')}\n${quiz.w}`; }
     setText(reply);

@@ -58,3 +58,8 @@ src/ads                 -> AdMob placeholder + असली code के comments
 - Daily reminder notifications are switched off in this build (a start-up crash was traced to the extra native package). They can be added back later.
 - `app.json` already contains the Expo project id and uses the steadier older engine mode (`newArchEnabled: false`).
 - If the app closes because of a JavaScript error, the next start shows a **crash report** screen with a Share button.
+
+## v3 (Batch A)
+- Labs: HD/SD button, small corner info card (tap to open), 11 new electric parts (4.5/6/12/16/22 V batteries, white/yellow/orange/UV LEDs, torch bulb, 12 V lamp), 8 new chemicals and reactions (NaI, NaBr, FeSO4, CuCl2, NH4Cl, MnO2, citric acid, Epsom salt), magnet size slider, 3 new chemistry experiments (64 experiments in all).
+- Store: 292 items. Progress: Home labs (safe experiments) replace Coming soon. App tour with Skip (replay in Progress > Settings).
+- Explain: 5 free per day, five-part answers. AI: faster route with one retry.
