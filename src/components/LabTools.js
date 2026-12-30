@@ -1,6 +1,7 @@
 // Toolbar shown above every 3D lab: back, Predict, Viva, Explain, Report, Share.
-import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, ActivityIndicator, Modal, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from './Tap';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import AppIcon from './AppIcon';
@@ -16,18 +17,23 @@ import { CONFIG } from '../config';
 import { colors, glow, radius, shadow } from '../theme';
 
 function Sheet({ title, onClose, children, closeLabel }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.spring(a, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 9 }).start(); }, [a]);
+  const close = () => Animated.timing(a, { toValue: 0, duration: 170, useNativeDriver: true }).start(() => onClose());
+  const scale = a.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] });
+  const ty = a.interpolate({ inputRange: [0, 1], outputRange: [70, 0] });
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.back}>
-        <View style={styles.sheet}>
+    <Modal visible transparent animationType="none" onRequestClose={close}>
+      <Animated.View style={[styles.back, { opacity: a }]}>
+        <Animated.View style={[styles.sheet, { transform: [{ translateY: ty }, { scale }] }]}>
           <View style={styles.sheetHead}>
             <Text style={styles.sheetTitle} numberOfLines={2}>{title}</Text>
-            <Pressable onPress={onClose} style={styles.xBtn}><AppIcon name="close" size={20} color={colors.text} /></Pressable>
+            <Pressable onPress={close} style={styles.xBtn}><AppIcon name="close" size={20} color={colors.text} /></Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 18 }}>{children}</ScrollView>
-          <Pressable onPress={onClose} style={styles.closeBtn}><Text style={styles.closeText}>{closeLabel}</Text></Pressable>
-        </View>
-      </View>
+          <Pressable onPress={close} style={styles.closeBtn}><Text style={styles.closeText}>{closeLabel}</Text></Pressable>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }

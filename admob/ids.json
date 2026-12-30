@@ -1,8 +1,8 @@
 {
   "useTestAds": true,
-  "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+  "androidAppId": "ca-app-pub-4683754050368064~4575298423",
   "iosAppId": "ca-app-pub-3940256099942544~1458002511",
-  "bannerUnitId": "ca-app-pub-3940256099942544/6300978111",
-  "interstitialUnitId": "ca-app-pub-3940256099942544/1033173712",
-  "rewardedUnitId": "ca-app-pub-3940256099942544/5224354917"
+  "bannerUnitId": "ca-app-pub-4683754050368064/7953188079",
+  "interstitialUnitId": "ca-app-pub-4683754050368064/2165353970",
+  "rewardedUnitId": "ca-app-pub-4683754050368064/4333865088"
 }

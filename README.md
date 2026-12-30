@@ -63,3 +63,8 @@ src/ads                 -> AdMob placeholder + असली code के comments
 - Labs: HD/SD button, small corner info card (tap to open), 11 new electric parts (4.5/6/12/16/22 V batteries, white/yellow/orange/UV LEDs, torch bulb, 12 V lamp), 8 new chemicals and reactions (NaI, NaBr, FeSO4, CuCl2, NH4Cl, MnO2, citric acid, Epsom salt), magnet size slider, 3 new chemistry experiments (64 experiments in all).
 - Store: 292 items. Progress: Home labs (safe experiments) replace Coming soon. App tour with Skip (replay in Progress > Settings).
 - Explain: 5 free per day, five-part answers. AI: faster route with one retry.
+
+## v4 (AdMob + animations)
+- AdMob is ON with your real IDs, but `useTestAds` is true, so the first build shows Google TEST ads only (safe). Real ads: edit `src/ads/adIds.json`, set `"useTestAds": false`, build again. Never click your own real ads.
+- Every button squishes when pressed and springs back; sheets and the tour pop open; tab icons bounce; lab buttons and panels move too.
+- To turn AdMob off again: `node admob/enable-admob.js --disable` (needs a terminal) or restore the placeholder files in `admob/original/`.

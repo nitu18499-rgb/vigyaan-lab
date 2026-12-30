@@ -51,6 +51,7 @@ if (missing.length) {
   console.error('STOP: these values in admob/ids.json look wrong: ' + missing.join(', '));
   process.exit(1);
 }
+fs.mkdirSync(path.join(__dirname, 'original'), { recursive: true }); // empty folders are not saved in a ZIP, so create it here
 Object.keys(targets).forEach((name) => {
   const backup = path.join(__dirname, 'original', name);
   if (!fs.existsSync(backup)) fs.copyFileSync(targets[name], backup); // keep the placeholder version once

@@ -1,6 +1,7 @@
 // First-run tour: short cards that say "tap this -> you get that". Can be skipped and replayed from Progress > Settings.
-import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Modal, StyleSheet, Text, View } from 'react-native';
+import Pressable from './Tap';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppIcon from './AppIcon';
 import { useProgress } from '../context/ProgressContext';
@@ -36,6 +37,8 @@ export default function Onboarding({ navRef }) {
   const { t, ready, tourTick } = useProgress();
   const [visible, setVisible] = useState(false);
   const [i, setI] = useState(0);
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => { pop.setValue(0); Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 10 }).start(); }, [i, visible, pop]);
 
   useEffect(() => {
     if (!ready) return;
@@ -53,7 +56,7 @@ export default function Onboarding({ navRef }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={finish}>
       <View style={styles.back}>
-        <View style={styles.card}>
+        <Animated.View style={[styles.card, { opacity: pop, transform: [{ translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }, { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
           <View style={styles.head}>
             <View style={styles.icon}><AppIcon name={step.icon} size={26} color={colors.bg} /></View>
             <View style={{ flex: 1 }}>
@@ -68,7 +71,7 @@ export default function Onboarding({ navRef }) {
             {i > 0 ? <Pressable onPress={() => setI(i - 1)} style={styles.ghost}><Text style={styles.ghostText}>{t('tour_back')}</Text></Pressable> : null}
             <Pressable onPress={() => (last ? finish() : setI(i + 1))} style={styles.next}><Text style={styles.nextText}>{last ? t('tour_start') : t('tour_next')}</Text></Pressable>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

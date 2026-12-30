@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { BackHandler, Linking, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Tap';
 import ScreenHeader from '../components/ScreenHeader';
+import Appear from '../components/Appear';
 import AppIcon from '../components/AppIcon';
 import { useProgress } from '../context/ProgressContext';
 import { useAds } from '../ads/AdProvider';
@@ -313,7 +315,7 @@ export default function ProgressScreen({ navigation }) {
       <ScreenHeader icon="trophy-outline" title={titleOf[page]} subtitle={page === 'home' ? `${level.name} · ${p.xp} XP` : t('pg_title')}
         right={page !== 'home' ? <Pressable onPress={goHome} style={styles.backBtn}><AppIcon name="arrow-left" size={18} color={colors.primary} /></Pressable> : null} />
       <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
-        {content}
+        <Appear key={page}>{content}</Appear>
       </ScrollView>
     </View>
   );

@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from './Tap';
 import AppIcon from './AppIcon';
 import { colors, radius, shadow } from '../theme';
 import { CATEGORY_ICON } from '../data/products';

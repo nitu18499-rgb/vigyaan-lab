@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import Pressable from './src/components/Tap';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -28,6 +29,13 @@ const navTheme = {
   colors: { ...DarkTheme.colors, background: colors.bg, card: colors.surface, border: colors.border, primary: colors.primary },
 };
 
+// the selected tab icon gives a little bounce
+function TabIcon({ name, color, size, focused }) {
+  const s = useRef(new Animated.Value(1)).current;
+  useEffect(() => { Animated.spring(s, { toValue: focused ? 1.22 : 1, useNativeDriver: true, speed: 20, bounciness: 14 }).start(); }, [focused, s]);
+  return <Animated.View style={{ transform: [{ scale: s }] }}><AppIcon name={name} size={size} color={color} /></Animated.View>;
+}
+
 const TAB_ICONS = { Brain: 'robot-happy-outline', Store: 'storefront-outline', Lab: 'flask-outline', Progress: 'trophy-outline' };
 
 // Banner ad sits right above the tab bar, so it shows on every main screen.
@@ -52,7 +60,7 @@ function Tabs() {
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
-        tabBarIcon: ({ color, size }) => <AppIcon name={TAB_ICONS[route.name]} size={size} color={color} />,
+        tabBarIcon: ({ color, size, focused }) => <TabIcon name={TAB_ICONS[route.name]} size={size} color={color} focused={focused} />,
       })}
     >
       <Tab.Screen name="Brain" component={AIChatScreen} options={{ title: t('tab_ai') }} />

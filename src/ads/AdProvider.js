@@ -1,97 +1,99 @@
-// Ad logic (PLACEHOLDER mode).
-//  showInterstitial(callback)        : runs callback after the ad closes (used on Save / Export)
-//  showRewarded((granted) => {...})  : user chooses to watch an ad; granted=true when the reward is earned
-// Real AdMob versions of this file live in admob/files (enabled with node admob/enable-admob.js).
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../theme';
+// Ad logic (REAL AdMob version).
+//  showInterstitial(callback)       : shows an ad if one is ready, then runs callback (runs at once if no ad is ready)
+//  showRewarded((granted) => {...}) : granted=true only if the user watched the ad and earned the reward
+import React, { createContext, useCallback, useContext, useEffect } from 'react';
+import mobileAds, { AdEventType, InterstitialAd, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
+import { AD_UNIT_IDS } from './adService';
 
-const AdContext = createContext({ showInterstitial: (cb) => cb && cb(), showRewarded: (cb) => cb && cb(true) });
+const MIN_GAP_MS = 45000; // never show two interstitials within 45 seconds
+const opts = { requestNonPersonalizedAdsOnly: true };
+let interstitial = null;
+let interstitialLoaded = false;
+let lastShown = 0;
+let rewarded = null;
+let rewardedLoaded = false;
+
+function loadInterstitial() {
+  try {
+    interstitial = InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial, opts);
+    interstitialLoaded = false;
+    interstitial.addAdEventListener(AdEventType.LOADED, () => { interstitialLoaded = true; });
+    interstitial.addAdEventListener(AdEventType.ERROR, () => { interstitialLoaded = false; });
+    interstitial.load();
+  } catch (e) {
+    interstitial = null;
+    interstitialLoaded = false;
+  }
+}
+function loadRewarded() {
+  try {
+    rewarded = RewardedAd.createForAdRequest(AD_UNIT_IDS.rewarded, opts);
+    rewardedLoaded = false;
+    rewarded.addAdEventListener(RewardedAdEventType.LOADED, () => { rewardedLoaded = true; });
+    rewarded.addAdEventListener(AdEventType.ERROR, () => { rewardedLoaded = false; });
+    rewarded.load();
+  } catch (e) {
+    rewarded = null;
+    rewardedLoaded = false;
+  }
+}
+
+const AdContext = createContext({ showInterstitial: (cb) => cb && cb(), showRewarded: (cb) => cb && cb(false) });
 
 export function AdProvider({ children }) {
-  const [visible, setVisible] = useState(false);
-  const [seconds, setSeconds] = useState(3);
-  const callbackRef = useRef(null);
-  const [rVisible, setRVisible] = useState(false);
-  const [rSeconds, setRSeconds] = useState(5);
-  const rewardedRef = useRef(null);
+  useEffect(() => {
+    mobileAds()
+      .initialize()
+      .then(() => { loadInterstitial(); loadRewarded(); })
+      .catch(() => {});
+  }, []);
 
   const showInterstitial = useCallback((onClosed) => {
-    callbackRef.current = onClosed || null;
-    setSeconds(3);
-    setVisible(true);
+    const cb = onClosed || (() => {});
+    if (!interstitial || !interstitialLoaded || Date.now() - lastShown < MIN_GAP_MS) { cb(); return; }
+    let done = false;
+    const unsubs = [];
+    const finish = () => {
+      if (done) return;
+      done = true;
+      unsubs.forEach((u) => { try { u(); } catch (e) { /* ignore */ } });
+      lastShown = Date.now();
+      setTimeout(cb, 300);
+      loadInterstitial();
+    };
+    try {
+      unsubs.push(interstitial.addAdEventListener(AdEventType.CLOSED, finish));
+      unsubs.push(interstitial.addAdEventListener(AdEventType.ERROR, finish));
+      interstitial.show().catch(finish);
+    } catch (e) {
+      finish();
+    }
   }, []);
+
   const showRewarded = useCallback((onDone) => {
-    rewardedRef.current = onDone || null;
-    setRSeconds(5);
-    setRVisible(true);
+    const cb = onDone || (() => {});
+    if (!rewarded || !rewardedLoaded) { loadRewarded(); cb(false); return; }
+    let granted = false;
+    let done = false;
+    const unsubs = [];
+    const finish = () => {
+      if (done) return;
+      done = true;
+      unsubs.forEach((u) => { try { u(); } catch (e) { /* ignore */ } });
+      setTimeout(() => cb(granted), 300);
+      loadRewarded();
+    };
+    try {
+      unsubs.push(rewarded.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { granted = true; }));
+      unsubs.push(rewarded.addAdEventListener(AdEventType.CLOSED, finish));
+      unsubs.push(rewarded.addAdEventListener(AdEventType.ERROR, finish));
+      rewarded.show().catch(finish);
+    } catch (e) {
+      finish();
+    }
   }, []);
 
-  useEffect(() => {
-    if (!visible || seconds <= 0) return undefined;
-    const t = setTimeout(() => setSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [visible, seconds]);
-  useEffect(() => {
-    if (!rVisible || rSeconds <= 0) return undefined;
-    const t = setTimeout(() => setRSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [rVisible, rSeconds]);
-
-  const close = () => {
-    if (seconds > 0) return;
-    setVisible(false);
-    const cb = callbackRef.current;
-    callbackRef.current = null;
-    if (cb) setTimeout(cb, 400);
-  };
-  const finishRewarded = (granted) => {
-    setRVisible(false);
-    const cb = rewardedRef.current;
-    rewardedRef.current = null;
-    if (cb) setTimeout(() => cb(granted), 300);
-  };
-
-  return (
-    <AdContext.Provider value={{ showInterstitial, showRewarded }}>
-      {children}
-      <Modal visible={visible} animationType="fade" onRequestClose={close}>
-        <View style={styles.wrap}>
-          <Text style={styles.tag}>Ad</Text>
-          <Text style={styles.title}>Interstitial Ad Placeholder</Text>
-          <Text style={styles.sub}>A full-screen AdMob interstitial will appear here.</Text>
-          <Pressable onPress={close} disabled={seconds > 0} style={[styles.btn, seconds > 0 && styles.btnDisabled]}>
-            <Text style={styles.btnText}>{seconds > 0 ? `Close in ${seconds}s` : 'Close and continue'}</Text>
-          </Pressable>
-        </View>
-      </Modal>
-      <Modal visible={rVisible} animationType="fade" onRequestClose={() => finishRewarded(false)}>
-        <View style={styles.wrap}>
-          <Text style={styles.tag}>Rewarded Ad</Text>
-          <Text style={styles.title}>Rewarded Ad Placeholder</Text>
-          <Text style={styles.sub}>Watch the whole ad to earn your reward.</Text>
-          <Pressable onPress={() => finishRewarded(true)} disabled={rSeconds > 0} style={[styles.btn, rSeconds > 0 && styles.btnDisabled]}>
-            <Text style={styles.btnText}>{rSeconds > 0 ? `Reward in ${rSeconds}s` : 'Claim reward'}</Text>
-          </Pressable>
-          <Pressable onPress={() => finishRewarded(false)} style={styles.cancel}>
-            <Text style={styles.cancelText}>Cancel</Text>
-          </Pressable>
-        </View>
-      </Modal>
-    </AdContext.Provider>
-  );
+  return <AdContext.Provider value={{ showInterstitial, showRewarded }}>{children}</AdContext.Provider>;
 }
 
 export const useAds = () => useContext(AdContext);
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  tag: { color: colors.bg, backgroundColor: colors.amber, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.sm, fontWeight: '800', marginBottom: 16, overflow: 'hidden' },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  sub: { color: colors.muted, marginTop: 8, textAlign: 'center' },
-  btn: { marginTop: 28, backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: radius.pill },
-  btnDisabled: { backgroundColor: colors.surface2 },
-  btnText: { color: colors.bg, fontWeight: '800', fontSize: 16 },
-  cancel: { marginTop: 16, padding: 10 },
-  cancelText: { color: colors.muted, fontWeight: '700' },
-});

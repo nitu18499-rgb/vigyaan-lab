@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import Pressable from '../components/Tap';
 import ScreenHeader from '../components/ScreenHeader';
 import ProductCard from '../components/ProductCard';
 import { CATEGORIES, generateProducts } from '../data/products';

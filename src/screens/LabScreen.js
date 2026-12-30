@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Tap';
 import ScreenHeader from '../components/ScreenHeader';
 import LabWebView from '../components/LabWebView';
 import electricLabHtml from '../labs/electricLabHtml';

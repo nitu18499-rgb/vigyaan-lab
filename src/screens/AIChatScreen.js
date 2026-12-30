@@ -1,15 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import {
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Tap';
 import ScreenHeader from '../components/ScreenHeader';
 import MessageBubble from '../components/MessageBubble';
 import TypingDots from '../components/TypingDots';
