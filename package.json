@@ -27,5 +27,11 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2"
+  },
+  "resolutions": {
+    "sax": "1.4.1"
+  },
+  "overrides": {
+    "sax": "1.4.1"
   }
 }

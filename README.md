@@ -68,3 +68,7 @@ src/ads                 -> AdMob placeholder + असली code के comments
 - AdMob is ON with your real IDs, but `useTestAds` is true, so the first build shows Google TEST ads only (safe). Real ads: edit `src/ads/adIds.json`, set `"useTestAds": false`, build again. Never click your own real ads.
 - Every button squishes when pressed and springs back; sheets and the tour pop open; tab icons bounce; lab buttons and panels move too.
 - To turn AdMob off again: `node admob/enable-admob.js --disable` (needs a terminal) or restore the placeholder files in `admob/original/`.
+
+## v5 (build fix)
+- EAS error `sax@2.0.1 ... Expected version >=22 Got 20.19.4`: fixed by pinning `sax` to 1.4.1 (`resolutions`/`overrides` in package.json) and `.yarnrc` (`ignore-engines true`).
+- Later, for repeatable builds: run `npm install` once in a Codespace and commit the generated `package-lock.json`.
