@@ -1,5 +1,5 @@
 {
-  "useTestAds": true,
+  "useTestAds": false,
   "androidAppId": "ca-app-pub-4683754050368064~4575298423",
   "iosAppId": "ca-app-pub-3940256099942544~1458002511",
   "bannerUnitId": "ca-app-pub-4683754050368064/7953188079",
